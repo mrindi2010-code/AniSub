@@ -1,0 +1,41 @@
+{
+  "title": "Higurashi no Naku Koro ni (When They Cry)",
+  "characters": [
+    { "name": "Keiichi Maebara", "aliases": ["Keiichi"], "gender": "hombre", "note": "protagonista; habla casual y directo; se exalta fácil", "ja": "前原圭一" },
+    { "name": "Rena Ryuugu", "aliases": ["Rena"], "gender": "mujer", "note": "dulce; dice 'kana kana' y 'me lo llevo a casa' (omochikaeri); cuando duda repite '¿es cierto... es cierto?'", "ja": "竜宮レナ" },
+    { "name": "Mion Sonozaki", "aliases": ["Mion"], "gender": "mujer", "note": "líder del club, marimacho; se llama a sí misma 'oji-san' en broma pero ES mujer; enérgica", "ja": "園崎魅音" },
+    { "name": "Shion Sonozaki", "aliases": ["Shion"], "gender": "mujer", "note": "gemela de Mion; más femenina y seductora; mesera en Angel Mort; quiere a Satoshi", "ja": "園崎詩音" },
+    { "name": "Satoko Houjou", "aliases": ["Satoko"], "gender": "mujer", "note": "niña; experta en trampas; risa 'ohohoho'; presumida y altiva; llama a Keiichi 'nii-nii'", "ja": "北条沙都子" },
+    { "name": "Rika Furude", "aliases": ["Rika", "Rika-chan"], "gender": "mujer", "note": "niña, sacerdotisa; muletillas 'nipah~' y 'mii~'; en secreto es madura y habla arcaica (bucles/mundos)", "ja": "古手梨花" },
+    { "name": "Hanyuu", "aliases": ["Oyashiro-sama", "Oyashiro"], "gender": "mujer", "note": "diosa con cuernos; muletilla 'au au'; tímida; al inicio solo Rika la ve", "ja": "羽入" },
+    { "name": "Satoshi Houjou", "aliases": ["Satoshi"], "gender": "hombre", "note": "hermano mayor de Satoko; amable; desapareció; querido por Shion", "ja": "北条悟史" },
+    { "name": "Teppei Houjou", "aliases": ["Teppei"], "gender": "hombre", "note": "tío de Satoko y Satoshi; abusivo y violento", "ja": "北条鉄平" },
+    { "name": "Kyousuke Irie", "aliases": ["Irie", "Dr. Irie"], "gender": "hombre", "note": "médico, director de la clínica Irie; trata a Satoko; cómico, fan de las maids", "ja": "入江京介" },
+    { "name": "Miyo Takano", "aliases": ["Takano"], "gender": "mujer", "note": "enfermera de la clínica; antagonista; obsesionada con la leyenda de Oyashiro", "ja": "鷹野三四" },
+    { "name": "Jirou Tomitake", "aliases": ["Tomitake"], "gender": "hombre", "note": "fotógrafo freelance; visita el pueblo en el Watanagashi; cercano a Takano", "ja": "富竹ジロウ" },
+    { "name": "Kuraudo Ooishi", "aliases": ["Ooishi"], "gender": "hombre", "note": "detective veterano; rudo y persistente", "ja": "大石蔵人" },
+    { "name": "Mamoru Akasaka", "aliases": ["Akasaka"], "gender": "hombre", "note": "detective joven de Tokio; atlético; protege a Rika", "ja": "赤坂衛" },
+    { "name": "Oryou Sonozaki", "aliases": ["Oryou"], "gender": "mujer", "note": "abuela de Mion y Shion; matriarca severa de la familia Sonozaki", "ja": "園崎お魎" },
+    { "name": "Akane Sonozaki", "aliases": ["Akane"], "gender": "mujer", "note": "madre de Mion y Shion; elegante y firme", "ja": "園崎茜" },
+    { "name": "Tatsuyoshi Kasai", "aliases": ["Kasai"], "gender": "hombre", "note": "guardaespaldas de los Sonozaki; cuida de Shion; leal", "ja": "葛西辰由" },
+    { "name": "Chie Rumiko", "aliases": ["Chie", "maestra Chie"], "gender": "mujer", "note": "maestra de la escuela; obsesionada con el curry; amable", "ja": "知恵留美子" },
+    { "name": "Rina Mamiya", "aliases": ["Rina"], "gender": "mujer", "note": "estafadora; novia de Teppei (arco Tsumihoroboshi)", "ja": "間宮リナ" },
+    { "name": "Tetsurou Okonogi", "aliases": ["Okonogi"], "gender": "hombre", "note": "subordinado de Takano; miembro del escuadrón Yamainu", "ja": "小此木鉄郎" },
+    { "name": "Nomura", "aliases": [], "gender": "mujer", "note": "agente 'de Tokio'; apoya el plan de Takano; fría y calculadora", "ja": "野村" },
+    { "name": "Kiichirou Kimiyoshi", "aliases": ["Kimiyoshi"], "gender": "hombre", "note": "jefe del pueblo; una de las 'tres familias' de Hinamizawa", "ja": "公由喜一郎" }
+  ],
+  "terms": [
+    { "en": "Watanagashi", "es": "Watanagashi", "ja": "綿流し" },
+    { "en": "cotton drifting", "es": "Watanagashi (festival del algodón)" },
+    { "en": "Oyashiro-sama", "es": "Oyashiro-sama", "ja": "オヤシロさま" },
+    { "en": "Hinamizawa", "es": "Hinamizawa", "ja": "雛見沢" },
+    { "en": "curse", "es": "maldición", "ja": "祟り" },
+    { "en": "club", "es": "club" },
+    { "en": "nii-nii", "es": "nii-nii", "ja": "にーにー" },
+    { "en": "Angel Mort", "es": "Angel Mort", "ja": "エンジェルモート" },
+    { "en": "Yamainu", "es": "Yamainu", "ja": "山狗" },
+    { "en": "Great Hinamizawa Disaster", "es": "el Gran Desastre de Hinamizawa", "ja": "雛見沢大災害" },
+    { "en": "three families", "es": "las tres familias", "ja": "御三家" },
+    { "en": "Onigafuchi", "es": "Onigafuchi", "ja": "鬼ヶ淵" }
+  ]
+}

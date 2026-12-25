@@ -1,0 +1,18 @@
+[package]
+name = "anisub_core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Núcleo de AniSub: parseo de subtítulos (.srt/.ass), glosario de contexto y traducción con Ollama."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+encoding_rs = "0.8.44"
+rustfft = "6"
+sha2 = "0.10"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

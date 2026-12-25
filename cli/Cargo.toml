@@ -1,0 +1,15 @@
+[package]
+name = "anisub-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "AniSub CLI: traduce .srt/.ass con Ollama y contexto de glosario."
+
+[[bin]]
+name = "anisub"
+path = "src/main.rs"
+
+[dependencies]
+anisub_core = { path = "../core" }
+anyhow = "1"
