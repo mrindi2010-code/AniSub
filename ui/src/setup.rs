@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use anisub_core::engine::{self, Installed, CHOICES};
+use anisub_core::engine::{self, Installed, NeedsRestart, CHOICES};
 use anisub_core::listen::{self, Listener};
 use anisub_core::media::{data_dir, nvidia_memory, Cancelled, InstallStep, Tools};
 use anisub_core::{Glossary, Translator};
@@ -151,6 +151,7 @@ fn install_all(parts: Vec<Part>, own: Option<(PathBuf, Option<PathBuf>)>, stop: 
                 Err(e) => {
                     failed = true;
                     no_ollama |= *part == Part::Ollama;
+                    restart(&e);
                     say(&format!("E|{}: {}", capital(name), short(e)));
                     continue;
                 }
@@ -178,6 +179,7 @@ fn install_all(parts: Vec<Part>, own: Option<(PathBuf, Option<PathBuf>)>, stop: 
             Err(_) if cancel.load(Ordering::Relaxed) => return CANCELLED,
             Err(e) => {
                 failed = true;
+                restart(&e);
                 say(&format!("E|Tu modelo: {}", short(e)));
             }
         }
@@ -192,6 +194,13 @@ fn ready(part: &Part) -> anyhow::Result<()> {
         engine::open(OLLAMA)?;
     }
     Ok(())
+}
+
+/// Avisa al instalador (`R|`) si lo que falta se arregla reiniciando.
+fn restart(e: &anyhow::Error) {
+    if e.is::<NeedsRestart>() {
+        say("R|");
+    }
 }
 
 /// Lo que ha pasado, sin la cadena de causas: en el instalador sobra.

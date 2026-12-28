@@ -1,9 +1,11 @@
 //! El motor de traducción: instalar Ollama, abrirlo, elegir modelo y usar uno propio (.gguf).
 
+use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{bail, ensure, Context, Result};
 
@@ -63,27 +65,69 @@ pub fn ollama_exe() -> Option<PathBuf> {
     home().into_iter().chain(std::env::split_paths(&path)).map(|d| d.join("ollama.exe")).find(|p| p.is_file())
 }
 
-/// Abre Ollama (su icono junto al reloj) y espera a que responda.
-pub fn open(url: &str) -> Result<()> {
-    let exe = ollama_exe().context("Ollama no está instalado")?;
-    let tray = exe.with_file_name("ollama app.exe");
-    let mut c = if tray.is_file() {
-        quiet_command(&tray)
-    } else {
-        let mut c = quiet_command(&exe);
-        c.arg("serve");
-        c
-    };
-    c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-    c.spawn().context("no pude abrir Ollama")?;
-    let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(2)).build()?;
-    for _ in 0..60 {
+/// Ollama está instalado pero no arranca: queda reiniciar el PC.
+#[derive(Debug)]
+pub struct NeedsRestart;
+impl std::fmt::Display for NeedsRestart {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("Ollama no arranca; reinicia el PC y prueba otra vez")
+    }
+}
+impl std::error::Error for NeedsRestart {}
+
+/// El PATH con la carpeta de Ollama delante. Recién instalado, el de este proceso es anterior a
+/// Ollama, y su ventana busca ahí a `ollama.exe`: sin esto se abre, pero no contesta.
+fn path_with(dir: &Path, path: &OsStr) -> OsString {
+    // A mano: `join_paths` falla si alguna entrada lleva comillas.
+    let mut p = dir.as_os_str().to_owned();
+    if !path.is_empty() {
+        p.push(if cfg!(windows) { ";" } else { ":" });
+        p.push(path);
+    }
+    p
+}
+
+/// Espera a que Ollama responda.
+fn answers(url: &str, wait: Duration) -> bool {
+    let Ok(client) = reqwest::blocking::Client::builder().timeout(Duration::from_secs(2)).build() else { return false };
+    let start = Instant::now();
+    loop {
         if client.get(format!("{url}/api/version")).send().is_ok_and(|r| r.status().is_success()) {
-            return Ok(());
+            return true;
+        }
+        if start.elapsed() >= wait {
+            return false;
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    bail!("Ollama se abrió pero no contesta; prueba a reiniciar el PC")
+}
+
+/// Abre Ollama (su icono junto al reloj) y espera a que responda. Si su ventana no consigue
+/// arrancar el servidor, lo arranca sin ella.
+pub fn open(url: &str) -> Result<()> {
+    if answers(url, Duration::ZERO) {
+        return Ok(());
+    }
+    let exe = ollama_exe().context("Ollama no está instalado")?;
+    let path = path_with(exe.parent().unwrap_or(Path::new("")), &std::env::var_os("PATH").unwrap_or_default());
+    let start = |mut c: Command| {
+        c.env("PATH", &path).stdout(Stdio::null()).stderr(Stdio::null());
+        c.spawn().context("no pude abrir Ollama")
+    };
+    let tray = exe.with_file_name("ollama app.exe");
+    if tray.is_file() {
+        start(quiet_command(&tray))?;
+        if answers(url, Duration::from_secs(30)) {
+            return Ok(());
+        }
+    }
+    let mut serve = quiet_command(&exe);
+    serve.arg("serve");
+    start(serve)?;
+    if answers(url, Duration::from_secs(30)) {
+        return Ok(());
+    }
+    Err(NeedsRestart.into())
 }
 
 /// Un modelo guardado en este PC.
@@ -211,6 +255,10 @@ pub fn install_ollama(url: &str, cancel: &AtomicBool, progress: &mut dyn FnMut(I
         c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]);
         run(c, cancel).context("el instalador de Ollama no terminó bien")?;
         ensure!(ollama_exe().is_some(), "Ollama no quedó instalado");
+        // Su instalador ya lo abre: abrirlo a la vez serían dos arrancando sobre los mismos archivos.
+        if answers(url, Duration::from_secs(20)) {
+            return Ok(());
+        }
         open(url)
     })();
     let _ = std::fs::remove_file(&setup);
@@ -385,6 +433,32 @@ mod tests {
         assert!(m.starts_with("# el mío\nFROM \"C:\\Mis modelos\\kana.gguf\"\nPARAMETER temperature 0.3\n"));
         assert!(!m.contains("otro.gguf"));
         assert!(modelfile(g, Some("PARAMETER top_p 1")).starts_with("FROM "));
+    }
+
+    #[test]
+    fn la_carpeta_de_ollama_va_primero_en_el_path() {
+        let sep = if cfg!(windows) { ";" } else { ":" };
+        assert_eq!(path_with(Path::new("ollama"), OsStr::new("otra\"")), OsString::from(format!("ollama{sep}otra\"")));
+        assert_eq!(path_with(Path::new("ollama"), OsStr::new("")), OsString::from("ollama"));
+    }
+
+    /// Un servidor de mentira que contesta a una petición.
+    fn fake_server() -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            use std::io::Write;
+            let (mut s, _) = l.accept().unwrap();
+            let _ = s.read(&mut [0u8; 1024]);
+            let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+        });
+        url
+    }
+
+    #[test]
+    fn si_ya_contesta_no_se_abre_otra_vez() {
+        assert!(open(&fake_server()).is_ok());
+        assert!(!answers("http://127.0.0.1:1", Duration::ZERO));
     }
 
     #[test]
