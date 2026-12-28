@@ -66,6 +66,8 @@ Abre **AniSub-Instalador-0.1.0.exe**. No pide permisos de administrador.
   `.gguf` y, si lo tienes, su Modelfile.
 - Si paras la descarga o se va internet, AniSub queda instalado igual. Lo que falte se termina en
   **Motor**.
+- Si al terminar dice **Falta reiniciar el PC**, Ollama se instaló pero no pudo arrancar. Reinicia,
+  abre AniSub y descarga el modelo en **Motor**.
 - Las plantillas `.anisub` se abren con doble clic.
 
 El instalador no lleva firma digital, así que Windows puede avisar de que no lo conoce. Si lo has

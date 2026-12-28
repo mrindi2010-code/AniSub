@@ -18,6 +18,7 @@ var
   FilaFfmpeg, FilaVoz, FilaOllama, FilaModelo, FilaPropio, FilaNinguno: Integer;
   Parar: TNewButton;
   Fallos: String;
+  Reiniciar: Boolean;
 
 function Trozo(S: String; N: Integer): String;
 var
@@ -350,6 +351,7 @@ begin
                 Descargando.SetProgress(StrToInt(Trozo(L, 1)), 1000);
             end;
             'E': Fallos := Fallos + #13#10 + '•  ' + Trozo(L, 1);
+            'R': Reiniciar := True;
             'F': Fin := True;
           end;
         end;
@@ -382,8 +384,12 @@ end;
 
 procedure CurPageChanged(Pagina: Integer);
 begin
-  if (Pagina = wpFinished) and (Fallos <> '') then begin
+  // Lo que hay que hacer va primero: si la lista es larga, el final del texto no se ve.
+  if (Pagina = wpFinished) and Reiniciar then begin
+    WizardForm.FinishedHeadingLabel.Caption := 'Falta reiniciar el PC';
+    WizardForm.FinishedLabel.Caption := 'Reinicia el PC, abre AniSub y termina en su pantalla Motor.' + #13#10 + Fallos;
+  end else if (Pagina = wpFinished) and (Fallos <> '') then begin
     WizardForm.FinishedHeadingLabel.Caption := 'AniSub está instalado, pero falta algo';
-    WizardForm.FinishedLabel.Caption := 'No se pudo completar todo:' + #13#10 + Fallos + #13#10#13#10 + 'Abre AniSub y termina de instalarlo en su pantalla Motor.';
+    WizardForm.FinishedLabel.Caption := 'Abre AniSub y termina de instalarlo en su pantalla Motor.' + #13#10 + Fallos;
   end;
 end;
