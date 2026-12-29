@@ -1,0 +1,70 @@
+# Pasa las pruebas y crea el instalador en Windows.
+# Al subir una etiqueta v0.0.0 deja además un borrador de la versión con el instalador dentro.
+name: Instalador
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: pruebas-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --workspace --locked
+
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: instalador-${{ hashFiles('Cargo.lock') }}
+      - name: Inno Setup
+        run: choco upgrade innosetup --yes --no-progress
+      - name: Crear el instalador
+        run: .\instalador\crear.ps1
+      - name: Huella
+        run: Get-ChildItem dist\instalador\*.exe | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_.Name } | Tee-Object dist\instalador\SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: dist/instalador/*
+          if-no-files-found: error
+
+  borrador:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [pruebas, instalador]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador
+          path: instalador-listo
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "AniSub ${GITHUB_REF_NAME#v}" --generate-notes instalador-listo/*.exe
+        env:
+          GH_TOKEN: ${{ github.token }}

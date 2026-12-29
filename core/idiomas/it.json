@@ -529,5 +529,6 @@
   "Ollama responde. Modelos: {}": "Ollama risponde. Modelli: {}",
   "no pude hablar con Ollama en {}: {}. Ábrelo y ejecuta: ollama pull {}": "non riesco a parlare con Ollama su {}: {}. Aprilo ed esegui: ollama pull {}",
   "Formato: {}": "Formato: {}",
-  "Listo: {}": "Fatto: {}"
+  "Listo: {}": "Fatto: {}",
+  "Instalado": "Installato"
 }

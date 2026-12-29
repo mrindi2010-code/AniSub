@@ -224,7 +224,7 @@ fn color(img: &RgbaImage) -> ColorImage {
 
 /// La misma imagen, reducida si la gráfica no admite una tan grande.
 fn fit(img: ColorImage, most: usize) -> ColorImage {
-    let [w, h] = img.size();
+    let [w, h] = img.resolution();
     if w.max(h) <= most {
         return img;
     }
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn el_fondo_cabe_en_la_grafica() {
         let img = || ColorImage::filled([2200, 900], egui::Color32::from_rgb(200, 30, 40));
-        assert_eq!((fit(img(), 2048).size(), fit(img(), 8192).size()), ([2048, 838], [2200, 900]));
+        assert_eq!((fit(img(), 2048).resolution(), fit(img(), 8192).resolution()), ([2048, 838], [2200, 900]));
         assert_eq!(fit(img(), 2048).pixels()[5], egui::Color32::from_rgb(200, 30, 40));
     }
     use image::Rgba;

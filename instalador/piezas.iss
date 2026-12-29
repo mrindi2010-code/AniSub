@@ -20,6 +20,17 @@ var
   Fallos: String;
   Reiniciar: Boolean;
 
+// Una frase del instalador en el idioma elegido (están en idiomas\*.isl).
+function Di(Clave: String): String;
+begin
+  Result := CustomMessage(Clave);
+end;
+
+function DiCon(Clave, A, B: String): String;
+begin
+  Result := FmtMessage(CustomMessage(Clave), [A, B]);
+end;
+
 function Trozo(S: String; N: Integer): String;
 var
   I: Integer;
@@ -35,9 +46,14 @@ begin
 end;
 
 function Peso(Mb: Integer): String;
+var
+  Coma: String;
 begin
+  Coma := ',';
+  if (ActiveLanguage = 'en') or (ActiveLanguage = 'ar') then
+    Coma := '.';
   if Mb >= 1000 then
-    Result := Format('%d,%d GB', [Mb / 1000, (Mb mod 1000) / 100])
+    Result := Format('%d%s%d GB', [Mb / 1000, Coma, (Mb mod 1000) / 100])
   else
     Result := Format('%d MB', [Mb]);
 end;
@@ -55,7 +71,7 @@ var
   K, V: String;
 begin
   try
-    if not ExecAndCaptureOutput(Exe, '--estado', '', SW_HIDE, ewWaitUntilTerminated, Codigo, Salida) then
+    if not ExecAndCaptureOutput(Exe, '--estado --idioma ' + ActiveLanguage, '', SW_HIDE, ewWaitUntilTerminated, Codigo, Salida) then
       Exit;
   except
     Log(GetExceptionMessage);
@@ -138,22 +154,22 @@ begin
   if M >= 0 then
     Nota.Caption := Trozo(Hay.Opciones[M], 1) + ': ' + Trozo(Hay.Opciones[M], 4)
   else if QuierePropio then
-    Nota.Caption := 'En la página siguiente eliges tu archivo .gguf y, si lo tienes, su Modelfile.'
+    Nota.Caption := Di('NotaPropio')
   else if GetArrayLength(Hay.Modelos) > 0 then
-    Nota.Caption := 'AniSub usará uno de los modelos que ya tienes. Se cambia cuando quieras en Motor.'
+    Nota.Caption := Di('NotaDejar')
   else
-    Nota.Caption := 'Sin un modelo AniSub no puede traducir. Podrás descargarlo luego en Motor.';
+    Nota.Caption := Di('NotaNinguno');
   if PorBajar = 0 then
-    Total.Caption := 'No hay que descargar nada.'
+    Total.Caption := Di('NadaQueBajar')
   else
-    Total.Caption := Format('Se descargarán %s. Tienes %s libres.', [Peso(PorBajar), Peso(LibreMb)]);
+    Total.Caption := DiCon('SeDescargaran', Peso(PorBajar), Peso(LibreMb));
 end;
 
 function Fila(Titulo: String; Mb: Integer; Tiene: Boolean): Integer;
 var
   Lado: String;
 begin
-  if Tiene then Lado := 'ya lo tienes' else Lado := Peso(Mb);
+  if Tiene then Lado := Di('YaLoTienes') else Lado := Peso(Mb);
   Result := Lista.AddCheckBox(Titulo, Lado, 0, True, not Tiene, False, True, nil);
 end;
 
@@ -163,7 +179,7 @@ var
   Nombre, Lado: String;
   Ninguno: String;
 begin
-  Elegir := CreateCustomPage(wpSelectDir, 'Lo que AniSub necesita', 'Deja marcado lo que quieras que se instale ahora. Todo es gratis y se queda en tu PC.');
+  Elegir := CreateCustomPage(wpSelectDir, Di('PiezasTitulo'), Di('PiezasTexto'));
   Lista := TNewCheckListBox.Create(Elegir);
   Lista.Parent := Elegir.Surface;
   Lista.Width := Elegir.SurfaceWidth;
@@ -174,28 +190,28 @@ begin
   Lista.MinItemHeight := ScaleY(21);
   Lista.OnClickCheck := @AlElegir;
 
-  FilaFfmpeg := Fila('ffmpeg: lee los videos y saca sus subtítulos', Hay.FfmpegMb, Hay.Ffmpeg);
-  FilaVoz := Fila('Reconocedor de voz: para videos que no traen subtítulos', Hay.VozMb, Hay.Voz);
-  FilaOllama := Fila('Ollama: el programa que hace funcionar al traductor', Hay.OllamaMb, Hay.Ollama);
+  FilaFfmpeg := Fila(Di('PiezaFfmpeg'), Hay.FfmpegMb, Hay.Ffmpeg);
+  FilaVoz := Fila(Di('PiezaVoz'), Hay.VozMb, Hay.Voz);
+  FilaOllama := Fila(Di('PiezaOllama'), Hay.OllamaMb, Hay.Ollama);
 
-  Lista.AddGroup('El modelo que traduce', '', 0, nil);
+  Lista.AddGroup(Di('GrupoModelo'), '', 0, nil);
   FilaModelo := FilaOllama + 2;
   N := GetArrayLength(Hay.Opciones);
   for I := 0 to N - 1 do begin
     Nombre := Trozo(Hay.Opciones[I], 1);
     if Trozo(Hay.Opciones[I], 3) = '1' then
-      Nombre := Nombre + ' (el recomendado para tu PC)';
+      Nombre := DiCon('Recomendado', Nombre, '');
     if TieneModelo(Trozo(Hay.Opciones[I], 0)) then
-      Lado := 'ya lo tienes'
+      Lado := Di('YaLoTienes')
     else
       Lado := Peso(StrToIntDef(Trozo(Hay.Opciones[I], 2), 0));
     Lista.AddRadioButton(Nombre, Lado, 1, (GetArrayLength(Hay.Modelos) = 0) and (Trozo(Hay.Opciones[I], 3) = '1'), True, nil);
   end;
-  FilaPropio := Lista.AddRadioButton('Usar mi propio modelo (.gguf)', '', 1, False, True, nil);
+  FilaPropio := Lista.AddRadioButton(Di('ModeloPropio'), '', 1, False, True, nil);
   if GetArrayLength(Hay.Modelos) > 0 then
-    Ninguno := 'Dejar los modelos que ya tengo'
+    Ninguno := Di('ModeloDejar')
   else
-    Ninguno := 'Ninguno por ahora';
+    Ninguno := Di('ModeloNinguno');
   FilaNinguno := Lista.AddRadioButton(Ninguno, '', 1, GetArrayLength(Hay.Modelos) > 0, True, nil);
 
   Nota := TNewStaticText.Create(Elegir);
@@ -212,15 +228,15 @@ begin
   Total.SetBounds(0, Elegir.SurfaceHeight - ScaleY(24), Elegir.SurfaceWidth, ScaleY(20));
   Total.Anchors := [akLeft, akRight, akBottom];
 
-  Propio := CreateInputFilePage(Elegir.ID, 'Tu propio modelo', '¿Dónde está el archivo?', 'AniSub lo registra en Ollama por ti. El Modelfile es opcional: si no lo tienes, déjalo vacío.');
-  Propio.Add('Modelo (.gguf):', 'Modelos (*.gguf)|*.gguf', '.gguf');
-  Propio.Add('Modelfile (opcional):', 'Todos los archivos (*.*)|*.*', '');
+  Propio := CreateInputFilePage(Elegir.ID, Di('PropioTitulo'), Di('PropioDonde'), Di('PropioTexto'));
+  Propio.Add(Di('PropioModelo'), Di('PropioFiltro'), '.gguf');
+  Propio.Add(Di('PropioModelfile'), Di('PropioTodos'), '');
   AlElegir(nil);
 end;
 
 procedure AlParar(Sender: TObject);
 begin
-  if MsgBox('¿Parar la descarga?' + #13#10#13#10 + 'AniSub quedará instalado y podrás bajar lo que falte en su pantalla Motor.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then begin
+  if MsgBox(Di('PararPregunta'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then begin
     Parar.Enabled := False;
     SaveStringToFile(ExpandConstant('{tmp}\parar.txt'), 'x', False);
   end;
@@ -232,10 +248,10 @@ begin
   Hay := LeerEstado(ExpandConstant('{tmp}\AniSub.exe'));
   if Hay.Leido then
     CrearPaginaPiezas;
-  Descargando := CreateOutputProgressPage('Preparando AniSub', 'Esto puede tardar, según tu internet. Puedes seguir usando el PC.');
+  Descargando := CreateOutputProgressPage(Di('Preparando'), Di('PreparandoTexto'));
   Parar := TNewButton.Create(Descargando);
   Parar.Parent := Descargando.Surface;
-  Parar.Caption := 'Parar la descarga';
+  Parar.Caption := Di('PararBoton');
   Parar.Width := WizardForm.CalculateButtonWidth([Parar.Caption]);
   Parar.Height := WizardForm.NextButton.Height;
   Parar.Top := Descargando.ProgressBar.Top + ScaleY(48);
@@ -254,14 +270,14 @@ begin
     Exit;
   if Pagina = Elegir.ID then begin
     if ((QuiereModelo >= 0) or QuierePropio) and not Lista.Checked[FilaOllama] then begin
-      MsgBox('El modelo necesita Ollama. Marca Ollama o elige «Ninguno por ahora».', mbInformation, MB_OK);
+      MsgBox(Di('FaltaOllama'), mbInformation, MB_OK);
       Result := False;
     end else if (PorBajar > 0) and (PorBajar * 2 > LibreMb) then
       // Al instalar hace falta sitio para lo descargado y para lo ya descomprimido.
-      Result := MsgBox(Format('Quizá no quepa: conviene tener unos %s libres y hay %s.' + #13#10#13#10 + '¿Seguir de todos modos?', [Peso(PorBajar * 2), Peso(LibreMb)]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+      Result := MsgBox(DiCon('FaltaSitio', Peso(PorBajar * 2), Peso(LibreMb)), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
   end else if Pagina = Propio.ID then begin
     if not FileExists(Propio.Values[0]) then begin
-      MsgBox('Elige el archivo .gguf de tu modelo.', mbInformation, MB_OK);
+      MsgBox(Di('FaltaGguf'), mbInformation, MB_OK);
       Result := False;
     end;
   end;
@@ -296,16 +312,16 @@ begin
   if not Hay.Leido then
     Exit;
   if not Hay.Ffmpeg and Lista.Checked[FilaFfmpeg] then L := L + Linea + Espacio + 'ffmpeg (' + Peso(Hay.FfmpegMb) + ')';
-  if not Hay.Voz and Lista.Checked[FilaVoz] then L := L + Linea + Espacio + 'Reconocedor de voz (' + Peso(Hay.VozMb) + ')';
+  if not Hay.Voz and Lista.Checked[FilaVoz] then L := L + Linea + Espacio + Di('ResumenVoz') + ' (' + Peso(Hay.VozMb) + ')';
   if not Hay.Ollama and Lista.Checked[FilaOllama] then L := L + Linea + Espacio + 'Ollama (' + Peso(Hay.OllamaMb) + ')';
   M := QuiereModelo;
   if (M >= 0) and not TieneModelo(Trozo(Hay.Opciones[M], 0)) then
     L := L + Linea + Espacio + Trozo(Hay.Opciones[M], 1) + ' (' + Peso(StrToIntDef(Trozo(Hay.Opciones[M], 2), 0)) + ')';
   if L = '' then
-    L := Linea + Espacio + 'Nada';
-  Result := Result + Linea + Linea + 'Se descargará de internet:' + L;
+    L := Linea + Espacio + Di('ResumenNada');
+  Result := Result + Linea + Linea + Di('ResumenBajar') + L;
   if QuierePropio then
-    Result := Result + Linea + Linea + 'Tu modelo:' + Linea + Espacio + Propio.Values[0];
+    Result := Result + Linea + Linea + Di('ResumenModelo') + Linea + Espacio + Propio.Values[0];
 end;
 
 procedure InstalarPiezas;
@@ -319,13 +335,13 @@ begin
   if (Ordenes = '') and not (not WizardSilent and Hay.Leido and QuierePropio) then
     Exit;
   Avisos := ExpandConstant('{tmp}\avisos.txt');
-  Ordenes := '--instalar "' + Ordenes + '" --avisos "' + Avisos + '" --cancelar "' + ExpandConstant('{tmp}\parar.txt') + '"';
+  Ordenes := '--instalar "' + Ordenes + '" --avisos "' + Avisos + '" --cancelar "' + ExpandConstant('{tmp}\parar.txt') + '" --idioma ' + ActiveLanguage;
   if not WizardSilent and QuierePropio then begin
     Ordenes := Ordenes + ' --gguf "' + Propio.Values[0] + '"';
     if Propio.Values[1] <> '' then
       Ordenes := Ordenes + ' --modelfile "' + Propio.Values[1] + '"';
   end;
-  Descargando.SetText('Empezando…', '');
+  Descargando.SetText(Di('Empezando'), '');
   Descargando.SetProgress(0, 1000);
   Descargando.Show;
   try
@@ -363,7 +379,7 @@ begin
       else
         Ausente := Ausente + 1;
       if not Fin and (Ausente > 150) then begin
-        Fallos := Fallos + #13#10 + '•  La descarga se interrumpió.';
+        Fallos := Fallos + #13#10 + '•  ' + Di('Interrumpida');
         Fin := True;
       end;
       // Deja que la ventana responda.
@@ -373,7 +389,7 @@ begin
     Descargando.Hide;
   end;
   if FileExists(ExpandConstant('{tmp}\parar.txt')) then
-    Fallos := Fallos + #13#10 + '•  Paraste la descarga antes de terminar.';
+    Fallos := Fallos + #13#10 + '•  ' + Di('Parada');
 end;
 
 procedure CurStepChanged(Paso: TSetupStep);
@@ -386,10 +402,10 @@ procedure CurPageChanged(Pagina: Integer);
 begin
   // Lo que hay que hacer va primero: si la lista es larga, el final del texto no se ve.
   if (Pagina = wpFinished) and Reiniciar then begin
-    WizardForm.FinishedHeadingLabel.Caption := 'Falta reiniciar el PC';
-    WizardForm.FinishedLabel.Caption := 'Reinicia el PC, abre AniSub y termina en su pantalla Motor.' + #13#10 + Fallos;
+    WizardForm.FinishedHeadingLabel.Caption := Di('ReiniciarTitulo');
+    WizardForm.FinishedLabel.Caption := Di('ReiniciarTexto') + #13#10 + Fallos;
   end else if (Pagina = wpFinished) and (Fallos <> '') then begin
-    WizardForm.FinishedHeadingLabel.Caption := 'AniSub está instalado, pero falta algo';
-    WizardForm.FinishedLabel.Caption := 'Abre AniSub y termina de instalarlo en su pantalla Motor.' + #13#10 + Fallos;
+    WizardForm.FinishedHeadingLabel.Caption := Di('FaltaTitulo');
+    WizardForm.FinishedLabel.Caption := Di('FaltaTexto') + #13#10 + Fallos;
   end;
 end;

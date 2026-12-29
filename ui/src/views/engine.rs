@@ -58,7 +58,7 @@ fn parts(app: &mut App, ui: &mut Ui) {
                 if works {
                     let (d, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
                     icon(ui.painter(), d, Icon::Check, GREEN);
-                    ui.say(RichText::new(tr("Listo")).color(GREEN));
+                    ui.say(RichText::new(tr("Instalado")).color(GREEN));
                 } else if there {
                     if btn(Kind::Secondary, if app.opening { tr("Abriendo…") } else { tr("Encender") }).enabled(!app.opening).show(ui).clicked() {
                         wake = true;
