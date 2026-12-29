@@ -52,6 +52,18 @@ jobs:
           name: instalador
           path: dist/instalador/*
           if-no-files-found: error
+      # Abre la app recién hecha en los siete idiomas: prueba que arranca y da las imágenes de los README.
+      - name: Capturas
+        run: |
+          Set-DisplayResolution -Width 1600 -Height 1000 -Force
+          pip install --quiet pillow
+          python capturas\hacer.py dist\AniSub.exe dist\capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: dist/capturas
+          if-no-files-found: ignore
 
   borrador:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -1,331 +1,346 @@
-<p align="center"><img src="ui/arte/icono.png" height="180" alt="El sombrero de AniSub dentro de su círculo de invocación"></p>
+<p align="center"><img src="ui/arte/icono.png" height="180" alt="AniSub's hat inside its summoning circle"></p>
 
 # AniSub
 
-**Tu anime, en tu idioma.** AniSub saca los subtítulos de tus episodios, los traduce en tu propio
-PC y los deja listos para VLC. Si un video no trae subtítulos, escucha el japonés y los escribe.
+**English** · [Español](README.es.md)
 
-- Traduce a **siete idiomas**: español latino, español de España, portugués, francés, árabe, italiano y alemán.
-- Acierta el **género**: oye si habla una mujer o un hombre y escribe "cansada" o "cansado".
-- Conoce tu anime: un **glosario** le dice quién es quién y qué palabras no se tocan.
-- **Sin censura**: procura que los insultos y las amenazas lleven la fuerza del original.
-- Todo ocurre en tu PC. Gratis, sin cuentas y sin enviar nada a internet.
+**Your anime, in your language.** AniSub takes the subtitles out of your episodes, translates them on your
+own PC and leaves them ready for VLC. If a video has no subtitles, it listens to the Japanese and writes them.
 
-**[Descargar para Windows](../../releases)** · Beta 0.1: se entiende todo, pero repasa la traducción antes
-de compartirla.
+- Translates **into seven languages**: Latin American Spanish, European Spanish, Brazilian Portuguese, French,
+  Arabic, Italian and German.
+- The app itself **speaks seven languages** too: English, Spanish, Portuguese, French, German, Italian and
+  Arabic. Switch any time from the globe at the top.
+- Gets **gender** right: it hears whether a woman or a man is speaking and writes "cansada" or "cansado".
+- Knows your anime: a **glossary** tells it who is who and which words to leave alone.
+- **Uncensored**: it tries to keep insults and threats as strong as the original.
+- Everything happens on your PC. Free, no accounts, and nothing is sent to the internet.
 
-![La pantalla de inicio de AniSub](capturas/inicio.png)
+**[Download for Windows](../../releases)** · Beta 0.2: everything is understandable, but check the translation
+before you share it.
 
-> **¿Primera vez con los glosarios?** Hay una guía aparte: [GLOSARIOS.md](GLOSARIOS.md).
+![AniSub's start screen](capturas/en/inicio.png)
 
-## Contenido
+> **First time with glossaries?** There's a separate guide: [GLOSSARIES.md](GLOSSARIES.md).
 
-1. [Lo que necesitas](#lo-que-necesitas)
-2. [Instalar y desinstalar](#instalar-y-desinstalar)
-3. [Empezar en cinco minutos](#empezar-en-cinco-minutos)
-4. [Las secciones, una por una](#las-secciones-una-por-una)
-5. [Videos sin subtítulos](#videos-sin-subtítulos)
-6. [El género, bien](#el-género-bien)
-7. [Elegir modelo](#elegir-modelo)
-8. [Usar tu propio modelo .gguf](#usar-tu-propio-modelo-gguf)
-9. [Plantillas](#plantillas)
-10. [Atajos](#atajos)
-11. [Preguntas y problemas](#preguntas-y-problemas)
-12. [Dónde guarda las cosas](#dónde-guarda-las-cosas)
-13. [Para programadores](#para-programadores)
-14. [Mejorar AniSub](#mejorar-anisub)
-15. [Créditos y licencia](#créditos-y-licencia)
+## Contents
 
-## Lo que necesitas
+1. [What you need](#what-you-need)
+2. [Install and uninstall](#install-and-uninstall)
+3. [Get started in five minutes](#get-started-in-five-minutes)
+4. [Change the language of the app](#change-the-language-of-the-app)
+5. [The sections, one by one](#the-sections-one-by-one)
+6. [Videos without subtitles](#videos-without-subtitles)
+7. [Getting gender right](#getting-gender-right)
+8. [Choosing a model](#choosing-a-model)
+9. [Using your own .gguf model](#using-your-own-gguf-model)
+10. [Themes](#themes)
+11. [Shortcuts](#shortcuts)
+12. [Questions and problems](#questions-and-problems)
+13. [Where it keeps things](#where-it-keeps-things)
+14. [For developers](#for-developers)
+15. [Improve AniSub](#improve-anisub)
+16. [Credits and license](#credits-and-license)
 
-| | Mínimo | Recomendado |
+## What you need
+
+| | Minimum | Recommended |
 |---|---|---|
-| Windows | 10 de 64 bits | 11 |
-| Memoria | 8 GB | 16 GB |
-| Gráfica | ninguna (irá lento) | NVIDIA de 4 GB o más |
-| Disco | 8 GB libres | 12 GB libres |
+| Windows | 10, 64-bit | 11 |
+| Memory | 8 GB | 16 GB |
+| Graphics card | none (it will be slow) | NVIDIA with 4 GB or more |
+| Disk | 8 GB free | 12 GB free |
 
-No tienes que instalar nada a mano: el instalador lo descarga por ti. Si luego falta algo, la app lo
-dice y lo instala con un botón:
+You don't have to install anything by hand: the installer downloads it for you. If something is missing later,
+the app tells you and installs it with one button:
 
-| Pieza | Para qué sirve | Descarga |
+| Piece | What it's for | Download |
 |---|---|---|
-| ffmpeg | Leer los videos y dibujar la vista previa | 200 MB |
-| Ollama | Hacer funcionar el modelo que traduce | 2,1 GB |
-| Un modelo | Traducir | 3,3 GB el recomendado |
-| Reconocedor de voz | Solo para videos sin subtítulos | 1,3 GB con NVIDIA, 600 MB sin ella |
+| ffmpeg | Reading the videos and drawing the preview | 200 MB |
+| Ollama | Running the model that translates | 2.1 GB |
+| A model | Translating | 3.3 GB for the recommended one |
+| Voice recognizer | Only for videos without subtitles | 1.3 GB with NVIDIA, 600 MB without |
 
-WinRAR es opcional: sin él, los paquetes salen en `.zip` en lugar de `.rar`.
+WinRAR is optional: without it, packages come out as `.zip` instead of `.rar`.
 
-## Instalar y desinstalar
+## Install and uninstall
 
-Abre **AniSub-Instalador-0.1.0.exe**. No pide permisos de administrador.
+Open **AniSub-Setup-0.2.0.exe** and choose your language. It doesn't ask for administrator rights.
 
-- **Lo que AniSub necesita.** Eliges qué se descarga y con qué modelo traducir. Lo que ya tengas sale
-  como "ya lo tienes" y no se vuelve a bajar. También puedes usar **tu propio modelo**: eliges el
-  `.gguf` y, si lo tienes, su Modelfile.
-- Si paras la descarga o se va internet, AniSub queda instalado igual. Lo que falte se termina en
-  **Motor**.
-- Si al terminar dice **Falta reiniciar el PC**, Ollama se instaló pero no pudo arrancar. Reinicia,
-  abre AniSub y descarga el modelo en **Motor**.
-- Las plantillas `.anisub` se abren con doble clic.
+- **What AniSub needs.** You choose what gets downloaded and which model to translate with. Anything you
+  already have shows as "you already have it" and isn't downloaded again. You can also use **your own model**:
+  choose the `.gguf` and, if you have it, its Modelfile.
+- If you stop the download or lose your connection, AniSub is installed anyway. Finish whatever is missing in
+  **Engine**.
+- If it ends with **Your PC needs a restart**, Ollama was installed but couldn't start. Restart, open AniSub and
+  download the model in **Engine**.
+- `.anisub` themes open with a double click.
 
-El instalador no lleva firma digital, así que Windows puede avisar de que no lo conoce. Si lo has
-descargado de [esta página](../../releases), pulsa **Más información** y **Ejecutar de todas formas**.
+The installer isn't digitally signed, so Windows may warn that it doesn't recognize it. If you downloaded it
+from [this page](../../releases), click **More info** and then **Run anyway**.
 
-Para quitarlo: Configuración de Windows, Aplicaciones, AniSub, **Desinstalar**. Antes de borrar nada te
-pregunta:
+To remove it: Windows Settings, Apps, AniSub, **Uninstall**. Before deleting anything it asks you:
 
-| Opción | Viene |
+| Option | Default |
 |---|---|
-| ffmpeg y el reconocedor de voz que descargó AniSub | Marcada |
-| Tus plantillas, glosarios, ajustes y traducciones guardadas | Sin marcar |
-| Ollama con **todos** sus modelos y archivos | Se queda |
+| ffmpeg and the voice recognizer that AniSub downloaded | Selected |
+| Your themes, glossaries, settings and saved translations | Not selected |
+| Ollama with **all** its models and files | Stays |
 
-**Deja Ollama si lo usas en otros proyectos.** Quitarlo borra también los modelos que no son de AniSub:
-te enseña la lista y lo confirma otra vez. Tus videos y los subtítulos exportados no se tocan nunca.
+**Keep Ollama if you use it in other projects.** Removing it also deletes models that aren't AniSub's: it shows
+you the list and asks again. Your videos and exported subtitles are never touched.
 
-## Empezar en cinco minutos
+## Get started in five minutes
 
-1. Abre **AniSub**. Si sale el aviso "Falta instalar…", pulsa **Instalar todo** y espera.
-2. **Arrastra tus episodios** a la ventana, o una carpeta entera.
-3. Pulsa **Continuar**, elige el **idioma** y pulsa **Traducir**.
-4. Cuando acabe, en **Revisar**, mira lo que esté en "Por revisar".
-5. En **Exportar**, pulsa **Exportar**. Los subtítulos quedan en una carpeta `Subs` junto a tus
-   videos: abre el episodio con VLC y ya salen.
+1. Open **AniSub**. If you see "Still to install…", click **Install everything** and wait.
+2. **Drag your episodes** onto the window, or a whole folder.
+3. Click **Continue**, choose the **language** and click **Translate**.
+4. When it finishes, go to **Review** and look at what's under "To review".
+5. In **Export**, click **Export**. The subtitles go into a `Subs` folder next to your videos: open the episode
+   with VLC and they're already there.
 
-## Las secciones, una por una
+## Change the language of the app
 
-### Episodios
+Click the **globe** at the top right and choose. Everything changes at once: screens, warnings and errors.
 
-Acepta videos `.mkv` y `.mp4`, y subtítulos sueltos `.srt`, `.vtt` y `.ass` en inglés. Si un
-subtítulo suelto se llama igual que un video de su carpeta, AniSub usa ese video para las voces y
-la vista previa.
+The first time, AniSub opens in the language you chose in the installer. If you didn't choose one, it uses the
+Windows language, or English if it doesn't speak that one.
 
-- Haz **clic en una tarjeta** para incluirla o dejarla fuera.
-- Si el video trae varias pistas, debajo aparece una lista para elegir. La opción **De oído**
-  ignora los subtítulos y usa el audio.
+This is separate from the language of the subtitles, which you choose in the list next to the globe. You can
+have the app in English and translate into French.
 
-### Traducir
+AniSub **doesn't translate into English** yet: it uses the English subtitles, or the Japanese audio, as its
+starting point.
 
-Elige el idioma y comprueba el glosario y el modelo. Mientras trabaja ves la frase original, su
-traducción y cuánto falta. Puedes detenerlo, cerrar la app y seguir otro día: el avance se guarda.
+## The sections, one by one
 
-Cada idioma guarda su propia traducción. Puedes tener el mismo episodio en francés y en español y
-pasar de uno a otro con el selector de arriba.
+### Episodes
 
-**Traducir de nuevo** rehace los episodios marcados, por ejemplo tras cambiar el glosario, y
-respeta lo que corregiste a mano.
+It accepts `.mkv` and `.mp4` videos, and loose `.srt`, `.vtt` and `.ass` subtitles in English. If a loose
+subtitle has the same name as a video in its folder, AniSub uses that video for the voices and the preview.
 
-### Revisar
+- **Click a card** to include it or leave it out.
+- If the video has several tracks, a list appears below it. The option **By ear** ignores the subtitles and uses
+  the audio.
 
-![Revisar: el original, la traducción y lo que conviene mirar](capturas/revisar.png)
+### Translate
 
-La tabla muestra el tiempo, la voz (♀ o ♂), el original y la traducción. A la derecha está el
-fotograma con el subtítulo puesto y el texto, que puedes corregir directamente.
+Choose the language and check the glossary and the model. While it works you see the original line, its
+translation and how long is left. You can stop, close the app and continue another day: progress is saved.
 
-Las líneas con ⚠ son las que conviene mirar:
+Each language keeps its own translation. You can have the same episode in French and in Spanish, and switch
+between them with the list at the top.
 
-| Aviso | Qué hacer |
+**Translate again** redoes the selected episodes, for example after changing the glossary, and respects whatever
+you corrected by hand.
+
+### Review
+
+![Review: the original, the translation and what's worth checking](capturas/en/revisar.png)
+
+The table shows the time, the voice (♀ or ♂), the original and the translation. On the right is the video frame
+with the subtitle on it, and the text, which you can edit directly.
+
+Lines marked ⚠ are the ones worth checking:
+
+| Warning | What to do |
 |---|---|
-| ¿Habla una mujer o un hombre? | Pulsa **♀ Mujer** o **♂ Hombre**: se corrige al instante |
-| Sigue sin traducir | **Volver a traducir**, o escríbela tú |
-| Puede faltar una frase | Compárala con el original |
-| Dice más que el original | Compárala con el original |
-| Cambió un nombre | Corrígelo, y añade el personaje al glosario |
-| Tiene letras de otro idioma | **Volver a traducir** |
+| Is a woman or a man speaking? | Click **♀ Woman** or **♂ Man**: it's fixed instantly |
+| Still not translated | **Translate again**, or write it yourself |
+| A sentence may be missing | Compare it with the original |
+| Says more than the original | Compare it with the original |
+| A name was changed | Fix it, and add the character to the glossary |
+| Has letters from another language | **Translate again** |
 
-"Letras/s" indica si da tiempo a leerla. En naranja, conviene acortar la frase.
+"Letters/s" tells you whether there's time to read it. In orange, the line is worth shortening.
 
-### Exportar
+### Export
 
-- **Cambiar letra, tamaño y color** enseña el resultado sobre tu propio video. Un `.srt` no puede
-  guardar estilo, así que en ese caso sale en `.ass`.
-- El archivo se llama como el video más el idioma, por ejemplo `Episodio 01.es.srt`. VLC lo carga
-  solo, y pueden convivir varios idiomas.
-- Si el original traía frases que salen a la vez y una sin duración (pasa en muchos `.mp4`), se juntan
-  en el mismo subtítulo para que se vean.
-- El original nunca se modifica.
+- **Change font, size and color** shows the result over your own video. An `.srt` can't store style, so in that
+  case it's saved as `.ass`.
+- The file is named after the video plus the language, for example `Episode 01.es.srt`. VLC loads it by itself,
+  and several languages can live side by side.
+- If the original had lines that appear at the same time and one has no duration (common in many `.mp4`), they're
+  joined into the same subtitle so they can be seen.
+- The original is never modified.
 
-### Glosario
+### Glossary
 
-Personajes y palabras fijas. Se explica en [GLOSARIOS.md](GLOSARIOS.md). Ojo: el de Higurashi, que viene
-de fábrica, cuenta detalles de la trama.
+Characters and fixed words. It's explained in [GLOSSARIES.md](GLOSSARIES.md). Careful: the built-in Higurashi one
+has plot spoilers.
 
-### Plantillas
+### Themes
 
-El aspecto de la app. Se explica en [Plantillas](#plantillas).
+How the app looks. It's explained in [Themes](#themes).
 
-### Motor
+### Engine
 
-Lo que hay instalado, el modelo que traduce y tu propio `.gguf`.
+What's installed, the model that translates and your own `.gguf`.
 
-## Videos sin subtítulos
+## Videos without subtitles
 
-La tarjeta muestra unos auriculares y dice "Sin subtítulos: lo escucharé". No hay que hacer nada
-especial: marca el episodio y pulsa Traducir. AniSub escucha el audio, escribe lo que se dice con
-sus tiempos y lo traduce directamente del japonés, sin pasar por el inglés.
+The card shows headphones and says "No subtitles: I'll listen to it". You don't need to do anything special:
+select the episode and click Translate. AniSub listens to the audio, writes down what is said with its timing and
+translates it straight from Japanese, without going through English.
 
-- Corta el audio por las pausas, así que cada intervención sale en su propia línea y a su tiempo.
-- En una RTX 3050 portátil, escuchar un episodio de 24 minutos lleva **unos dos minutos**, y
-  traducirlo, unos cinco más. Sin gráfica NVIDIA puede tardar más que el propio episodio.
-- Lo escuchado se guarda: traducirlo luego a otro idioma no repite ese paso.
-- Escribe en el glosario los nombres **en japonés**. Es lo que más mejora el resultado.
-- También transcribe canciones, y puede fallar con gritos, susurros o varias voces a la vez. El
-  japonés tiene además muchas palabras que suenan igual: "inyección" y "aparcar" son las dos
-  *chūsha*, y a veces elige la que no es. Si existe un subtítulo en inglés, suele salir mejor desde él.
+- It cuts the audio at the pauses, so each line comes out on its own and on time.
+- On a laptop RTX 3050, listening to a 24-minute episode takes **about two minutes**, and translating it about
+  five more. Without an NVIDIA card it can take longer than the episode itself.
+- What it hears is saved: translating it into another language later doesn't repeat that step.
+- Write the names in the glossary **in Japanese**. Nothing improves the result more.
+- It also transcribes songs, and it can get shouts, whispers or overlapping voices wrong. Japanese also has many
+  words that sound the same: "injection" and "parking" are both *chūsha*, and sometimes it picks the wrong one. If
+  there's an English subtitle, starting from it usually gives better results.
 
-## El género, bien
+## Getting gender right
 
-Un subtítulo no dice quién habla, y de eso depende "estoy lista" o "estoy listo". AniSub lo
-resuelve en tres pasos:
+A subtitle doesn't say who is speaking, and in many languages that decides the word: "I'm ready" is "estoy
+lista" for a woman and "estoy listo" for a man. AniSub solves it in three steps:
 
-1. **Escucha la voz** de cada línea y mide su tono y su timbre. Si suena claramente a mujer o a
-   hombre, se lo dice al modelo.
-2. **Corrige la concordancia** en español, portugués, francés e italiano, por si el modelo no hizo caso.
-3. **Pregunta si no está seguro.** Una mujer de voz grave y un hombre alterado suenan parecido. En
-   esos casos no adivina: marca la línea y tú eliges ♀ o ♂.
+1. **It listens to the voice** in each line and measures its pitch and timbre. If it clearly sounds like a woman
+   or a man, it tells the model.
+2. **It fixes the agreement** in Spanish, Portuguese, French and Italian, in case the model didn't listen.
+3. **It asks when it isn't sure.** A woman with a deep voice and an agitated man sound alike. In those cases it
+   doesn't guess: it marks the line and you choose ♀ or ♂.
 
-Para corregir varias líneas seguidas del mismo personaje, haz clic en la primera, **Mayús + clic**
-en la última y elige la voz o el personaje.
+To fix several lines in a row from the same character, click the first one, **Shift + click** the last one and
+choose the voice or the character.
 
-Lo que no se puede saber por la voz es el género de la persona **a la que se habla** ("¿estás
-cansada?"). Ahí ayuda que los personajes estén en el glosario.
+What the voice can't tell is the gender of the person **being spoken to**. Having the characters in the glossary
+helps there.
 
-## Elegir modelo
+## Choosing a model
 
-En **Motor** hay una lista recomendada, y cada modelo indica si cabe en tu gráfica. Que quepa
-entero es lo que más influye en la velocidad.
+**Engine** has a recommended list, and each model says whether it fits on your graphics card. Fitting entirely is
+what matters most for speed.
 
-| Modelo | Tamaño | Para quién |
+| Model | Size | Who it's for |
 |---|---|---|
-| **TranslateGemma 4B** | 3,3 GB | El recomendado. Hecho para traducir y cabe en 4 GB de gráfica |
-| Qwen 2.5 7B | 4,7 GB | Sigue bien el glosario. Mejor con 6 GB o más |
-| Aya Expanse 8B | 5,1 GB | Muchos idiomas, árabe incluido. 6 GB o más |
-| Gemma 2 9B | 5,4 GB | 8 GB o más |
-| TranslateGemma 12B | 8,1 GB | 10 GB o más |
+| **TranslateGemma 4B** | 3.3 GB | The recommended one. Made for translating, and fits on a 4 GB card |
+| Qwen 2.5 7B | 4.7 GB | Follows the glossary well. Better with 6 GB or more |
+| Aya Expanse 8B | 5.1 GB | Many languages, Arabic included. 6 GB or more |
+| Gemma 2 9B | 5.4 GB | 8 GB or more |
+| TranslateGemma 12B | 8.1 GB | 10 GB or more |
 
-AniSub se ha probado a fondo con TranslateGemma 4B y con Qwen 2.5 7B. Los demás son propuestas por
-sus características. También puedes escribir el nombre de cualquier otro de
-[ollama.com/library](https://ollama.com/library).
+AniSub has been tested thoroughly with TranslateGemma 4B and Qwen 2.5 7B. The others are suggestions based on
+their specifications. You can also type the name of any other from [ollama.com/library](https://ollama.com/library).
 
-## Usar tu propio modelo .gguf
+## Using your own .gguf model
 
-En **Motor → Tu propio modelo**:
+In **Engine → Your own model**:
 
-1. **Elegir .gguf** y selecciona tu archivo.
-2. **Elegir Modelfile**, si tu modelo viene con uno. Es opcional.
-3. Ponle un nombre y pulsa **Usar este modelo**.
+1. **Choose .gguf** and pick your file.
+2. **Choose Modelfile**, if your model comes with one. It's optional.
+3. Give it a name and click **Use this model**.
 
-El Modelfile es un texto que explica a Ollama cómo hablarle al modelo. Uno sencillo:
+The Modelfile is a text that tells Ollama how to talk to the model. A simple one:
 
 ```
-FROM ./mi-modelo.gguf
+FROM ./my-model.gguf
 PARAMETER temperature 0.2
 TEMPLATE """{{ .System }}
 {{ .Prompt }}"""
 ```
 
-La línea `FROM` da igual lo que ponga: AniSub la cambia por el archivo que elegiste. Si tu modelo
-responde cosas raras, casi siempre es por la plantilla (`TEMPLATE`): copia la que recomiende la
-página de donde lo bajaste. Ollama hace su propia copia, así que el `.gguf` original se puede borrar.
+It doesn't matter what the `FROM` line says: AniSub replaces it with the file you chose. If your model answers
+strangely, it's almost always because of the template (`TEMPLATE`): copy the one recommended on the page you got it
+from. Ollama makes its own copy, so you can delete the original `.gguf`.
 
-## Plantillas
+## Themes
 
-Una plantilla es el aspecto completo de la app: tu personaje, sus colores, el fondo, el círculo de
-invocación y la frase de bienvenida. Puedes hacer todas las que quieras y cambiar con un clic.
+A theme is the complete look of the app: your character, their colors, the background, the summoning circle and the
+welcome motto. Make as many as you like and switch with one click.
 
-![Las plantillas que vienen de fábrica](capturas/plantillas.png)
+![The built-in themes](capturas/en/plantillas.png)
 
-### Poner a tu personaje
+### Add your character
 
-**Suelta su imagen en la ventana.** Con eso ya tienes una plantilla tuya. Vale una imagen, varias o una
-carpeta entera, en `.png`, `.jpg` o `.webp`.
+**Drop their image on the window.** That's all it takes to have a theme of your own. One image, several or a whole
+folder, as `.png`, `.jpg` or `.webp`.
 
-- Sale en la portada, mientras traduce, al terminar, en el logo y en la barra de tareas.
-- Los `.png` con **fondo transparente** son los que mejor quedan: el personaje se pone de pie delante
-  del círculo. Una foto vertical aparece dentro del círculo, y una apaisada hace de fondo.
-- Con varias imágenes, cada momento usa una distinta. La **principal** es la de la portada: se cambia
-  haciendo clic en ella. Y puedes colocarlas tú a mano: lo cuenta [El lienzo](#el-lienzo).
+- They appear on the cover, while translating, when it finishes, in the logo and on the taskbar.
+- `.png` files with a **transparent background** look best: the character stands in front of the circle. A vertical
+  photo appears inside the circle, and a horizontal one becomes the background.
+- With several images, each moment uses a different one. The **main** one is on the cover: click another to change
+  it. You can also place them yourself: see [The canvas](#the-canvas).
 
-AniSub no trae personajes, porque tienen dueño. Trae ocho plantillas pensadas para que pongas el tuyo:
+AniSub doesn't include characters, because they belong to their owners. It comes with eight themes ready for yours:
 
-| Plantilla | Colores | Círculo | Fondo | Va bien con |
+| Theme | Colors | Circle | Background | Goes well with |
 |---|---|---|---|---|
-| Explosión | carmesí y oro | estrella y runas | anochecer | Megumin |
-| Grimorio | azul y plata | flor arcana | valle nocturno | Frieren |
-| Aura | naranja y amarillo | rayos de energía | mar de nubes | Goku |
-| Torbellino | naranja y celeste | espiral de viento | mar de nubes | Naruto |
-| Llamarada | magenta y ámbar | sol de fuego | anochecer | Flare |
-| Sakura | rosa | flor de cerezo | cerezos y luna | |
-| Medianoche | violeta y oro | luna y estrellas | valle nocturno | |
-| Bosque | verde | enredadera | bosque | |
+| Explosion | crimson and gold | star and runes | dusk | Megumin |
+| Grimoire | blue and silver | arcane flower | night valley | Frieren |
+| Aura | orange and yellow | energy rays | sea of clouds | Goku |
+| Whirlwind | orange and light blue | wind spiral | sea of clouds | Naruto |
+| Blaze | magenta and amber | sun of fire | dusk | Flare |
+| Sakura | pink | cherry blossom | cherry trees and moon | |
+| Midnight | violet and gold | moon and stars | night valley | |
+| Forest | green | vine | forest | |
 
-### Hacer la tuya
+### Make your own
 
-En **Plantillas**, pulsa **Nueva**, o elige una y pulsa **Editar**. Las de fábrica no se tocan: en cuanto
-cambias algo, se guarda como plantilla tuya. Todo se ve al momento y se guarda solo, y **Deshacer** da
-marcha atrás paso a paso.
+In **Themes**, click **New**, or choose one and click **Edit**. The built-in ones stay as they are: as soon as you
+change something, it's saved as a theme of yours. You see everything instantly, it saves by itself, and **Undo**
+goes back step by step.
 
-- **Título.** El nombre junto al icono, con su letra y su tamaño. Sirve cualquier letra instalada en Windows.
-- **Icono.** Cambia de tamaño aquí, y de contenido en el lienzo. Es también el de la barra de tareas.
-  **Poner en el escritorio** crea un acceso directo con él. Los accesos directos a AniSub, estén en el
-  escritorio, en el menú Inicio o anclados a la barra de tareas, cambian solos con la plantilla.
-- **Frase.** Las dos líneas grandes de la portada, también con su letra y su tamaño.
-- **Colores.** Elige tres: el principal, el de los detalles y el del fondo. **Sacarlos de la imagen**
-  propone los de tu personaje, y cada clic prueba otros. Elijas lo que elijas, AniSub los ajusta para
-  que el texto se lea.
-- **Fondo.** Los de la app se tiñen con tus colores. También puedes poner tu propia imagen.
-- **Círculo.** Hay ocho, o ninguno. Gira mientras traduce y se llena con el avance.
+- **Title.** The name next to the icon, with its font and size. Any font installed in Windows works.
+- **Icon.** Change its size here and its content on the canvas. It's also the one on the taskbar. **Put it on the
+  desktop** creates a shortcut with it. Shortcuts to AniSub on the desktop, in the Start menu or pinned to the
+  taskbar change by themselves with the theme.
+- **Motto.** The two large lines on the cover, also with their font and size.
+- **Colors.** Choose three: the main one, the one for details and the background. **Take them from the image**
+  suggests your character's, and each click tries others. Whatever you choose, AniSub adjusts it so the text can be
+  read.
+- **Background.** The app's own are tinted with your colors. You can also use your own image.
+- **Circle.** There are eight, or none. It spins while translating and fills up as it progresses.
 
-### El lienzo
+### The canvas
 
-Arriba del editor está el lienzo, con cinco escenas: **Portada**, **Episodios**, **Traducir**, **Mientras
-traduce** e **Icono**. La app las coloca sola hasta que tocas una; entonces es tuya, y lleva un punto (•).
-**Colocar sola** la devuelve a como estaba.
+At the top of the editor is the canvas, with five scenes: **Cover**, **Episodes**, **Translate**, **While
+translating** and **Icon**. The app arranges them until you touch one; then it's yours, and it shows a dot (•).
+**Arrange for me** puts it back as it was.
 
-Cada escena es un montón de **capas**. Con **Agregar imagen** pones todas las que quieras a la vez.
+Each scene is a stack of **layers**. With **Add image** you can place as many as you like at once.
 
-| Quiero… | Cómo |
+| I want to… | How |
 |---|---|
-| Mover algo | Arrástralo. Se pega a los bordes y al centro; con Alt, no. Las flechas del teclado afinan |
-| Cambiar su tamaño | Tira de una esquina, o usa **Tamaño** |
-| Ponerlo delante o detrás | Flechas ▲ ▼ de su capa. La de arriba tapa a las de abajo |
-| Quedarme con un trozo | **Recortar**, y mueve los bordes. **Entera** quita el recorte |
-| Que llene la escena | **Llenar** |
-| Que se funda con el fondo | **Fundir bordes** |
-| Quitar un fondo blanco o liso | **Sin fondo** |
-| Que salga en redondo o del revés | **Redonda**, **Voltear** |
-| Esconderlo sin borrarlo | El ojo de su capa |
+| Move something | Drag it. It snaps to the edges and the center; hold Alt to avoid it. The arrow keys fine-tune |
+| Resize it | Pull a corner, or use **Size** |
+| Put it in front or behind | The ▲ ▼ arrows on its layer. The ones on top cover the ones below |
+| Keep just a part | **Crop**, and move the edges. **Uncrop** removes it |
+| Fill the scene | **Fill** |
+| Blend it with the background | **Soft edges** |
+| Remove a white or plain background | **No background** |
+| Make it round or mirrored | **Round**, **Flip** |
+| Hide it without deleting it | The eye on its layer |
 
-La **Penumbra del texto** es la sombra que deja leer lo que hay escrito encima. Súbela o bájala como
-cualquier otra capa: lo que quede por encima de ella no se oscurece.
+The **Shade behind the text** is the shadow that keeps the text on top readable. Move it up or down like any other
+layer: whatever is above it isn't darkened.
 
-El **Icono** es independiente. Puedes tener un personaje en la portada y otro, por ejemplo su versión
-chibi, junto al título y en la barra de tareas.
+The **Icon** is independent. You can have one character on the cover and another, for example their chibi version,
+next to the title and on the taskbar.
 
-### Compartirla: archivos `.anisub`
+### Share it: `.anisub` files
 
-**Compartir** guarda la plantilla en un solo archivo `.anisub`. Quien lo reciba solo tiene que soltarlo
-en su ventana, o usar **Abrir .anisub**. Lleva dentro tus imágenes: compártelo solo si puedes
-compartirlas.
+**Share** saves the theme in a single `.anisub` file. Whoever receives it only has to drop it on their window, or
+use **Open .anisub**. Your images are inside: share it only if you're allowed to share them.
 
-Las letras no van dentro: quien no tenga la tuya verá la de la app.
+Fonts aren't included: anyone without yours will see the app's own.
 
-Por dentro es un `.zip` con las imágenes y un `plantilla.json`:
+Inside, it's a `.zip` with the images and a `plantilla.json`:
 
 ```json
 {
-  "name": "Mi plantilla",
-  "title": "Mi traductor",
+  "name": "My theme",
+  "title": "My translator",
   "title_font": "Impact",
   "title_size": 22,
   "icon_size": 48,
   "colors": [[217, 43, 58], [233, 196, 106], [20, 17, 19]],
   "sky": "dusk",
   "circle": "star",
-  "motto": ["Tu anime,", "en tu idioma"],
-  "pictures": ["grande.png", "chibi.png"],
+  "motto": ["Your anime,", "in your language"],
+  "pictures": ["large.png", "chibi.png"],
   "clear": ["chibi.png"],
   "scenes": {
     "icon": [{ "what": { "picture": "chibi.png" }, "size": 1.0 }]
@@ -333,99 +348,101 @@ Por dentro es un `.zip` con las imágenes y un `plantilla.json`:
 }
 ```
 
-| Campo | Valores |
+| Field | Values |
 |---|---|
-| `colors` | Principal, detalles y fondo, cada uno en rojo, verde y azul de 0 a 255 |
-| `sky` | `dusk`, `valley`, `clouds`, `branches`, `forest`, `plain` o `{"own": "fondo.jpg"}` |
-| `circle` | `star`, `flower`, `aura`, `swirl`, `flame`, `petals`, `moon`, `vine` o `none` |
-| `title_size`, `icon_size` | De 12 a 60 el título, y de 24 a 120 el icono |
-| `motto_size` | La frase, de 0.5 a 1.6 veces lo normal |
-| `pictures` | Hasta doce imágenes. La primera es la principal |
-| `clear` | Las que van sin su fondo liso |
-| `scenes` | `cover`, `header`, `side`, `run` e `icon`. Solo las que hayas tocado, con sus capas de atrás hacia delante |
+| `colors` | Main, details and background, each as red, green and blue from 0 to 255 |
+| `sky` | `dusk`, `valley`, `clouds`, `branches`, `forest`, `plain` or `{"own": "background.jpg"}` |
+| `circle` | `star`, `flower`, `aura`, `swirl`, `flame`, `petals`, `moon`, `vine` or `none` |
+| `title_size`, `icon_size` | The title from 12 to 60, and the icon from 24 to 120 |
+| `motto_size` | The motto, from 0.5 to 1.6 times the normal size |
+| `pictures` | Up to twelve images. The first one is the main one |
+| `clear` | The ones shown without their plain background |
+| `scenes` | `cover`, `header`, `side`, `run` and `icon`. Only the ones you've touched, with their layers from back to front |
 
-Las medidas de una capa van en altos de la escena. `side` dice desde qué lado se mide `x`: `left`,
-`center` o `right`.
+Layer measurements are in scene heights. `side` says which side `x` is measured from: `left`, `center` or `right`.
 
-Al abrir una plantilla ajena, AniSub solo saca de ella las imágenes que nombra y comprueba que lo sean.
+When opening someone else's theme, AniSub only extracts the images it names and checks that they really are images.
 
-## Atajos
+## Shortcuts
 
-| Tecla | Qué hace |
+| Key | What it does |
 |---|---|
-| ↑ ↓ | Línea anterior o siguiente |
-| Ctrl + Enter | Dar por buena la línea y pasar a la siguiente |
-| Alt + ↑ ↓ | Ir a la anterior o siguiente línea dudosa o sin traducir |
-| Mayús + clic | Elegir varias líneas seguidas |
-| Flechas, en el lienzo | Mover la capa elegida; con Mayús, más deprisa |
+| ↑ ↓ | Previous or next line |
+| Ctrl + Enter | Accept the line and move to the next one |
+| Alt + ↑ ↓ | Go to the previous or next line that's doubtful or not translated |
+| Shift + click | Select several lines in a row |
+| Arrows, on the canvas | Move the selected layer; with Shift, faster |
 
-## Preguntas y problemas
+## Questions and problems
 
-**Va muy lento.** Mira en Motor si tu modelo "cabe entero en tu gráfica". Cierra juegos y
-navegadores con muchas pestañas: usan la misma memoria.
+**It's very slow.** Check in Engine whether your model "fits entirely on your graphics card". Close games and
+browsers with many tabs: they use the same memory.
 
-**"Ollama está apagado".** Pulsa **Encender**. Si no arranca, reinicia el PC.
+**"Ollama is off".** Click **Turn on**. If it doesn't start, restart your PC.
 
-**VLC no muestra los subtítulos.** Comprueba que la carpeta `Subs` está junto al video y que el
-video conserva su nombre. También puedes arrastrar el subtítulo a la ventana de VLC.
+**VLC doesn't show the subtitles.** Check that the `Subs` folder is next to the video and that the video keeps its
+name. You can also drag the subtitle onto the VLC window.
 
-**Sale el subtítulo original y no el mío.** En VLC, menú Subtítulo → Pista, y elige el tuyo.
+**The original subtitle appears instead of mine.** In VLC, menu Subtitle → Sub Track, and choose yours.
 
-**Tradujo mal un nombre.** Agrégalo al glosario y usa **Traducir de nuevo**.
+**It got a name wrong.** Add it to the glossary and use **Translate again**.
 
-**¿Traduce la letra de las canciones?** En un `.ass`, no, salvo que la marques. En un `.srt`
-normal, deja igual la que está en japonés con letras latinas.
+**Does it translate song lyrics?** In an `.ass`, no, unless you select them. In a normal `.srt`, it leaves alone
+the ones in Japanese written with Latin letters.
 
-**¿Censura?** No. Los insultos y las amenazas llevan la misma fuerza que en el original. El modelo tiende
-a suavizarlos, así que AniSub lo detecta y se los vuelve a pedir. En la prueba con 30 frases fuertes pasó
-de conservar 5 a conservar 24; alguna todavía puede salir más suave. Donde el original no tiene
-groserías, no las añade. Solo lo comprueba cuando el original está en inglés.
+**Does it censor?** No. Insults and threats should be as strong as in the original. The model tends to soften them,
+so AniSub detects it and asks again. In a test with 30 strong lines it went from keeping 5 to keeping 24; one may
+still come out softer. Where the original has no swearing, it doesn't add any. It only checks this when the original
+is in English.
 
-**¿Es perfecto?** No. Es un modelo pequeño corriendo en tu PC. En una temporada de 24 episodios leída
-línea a línea se entendía todo, pero en cada episodio había bastantes frases por retocar: algún
-sentido cambiado y muchas que suenan a traducción literal. Pasa por Revisar antes de compartirlo.
+**Can it translate into English?** Not yet. It starts from English subtitles, or from Japanese audio when there are
+none, and translates into the seven languages above.
 
-**¿Y si el modelo se atasca de madrugada?** Si se queda repitiendo lo mismo, la app parte esas líneas,
-las pide de otra manera y sigue con la temporada. Si alguna no sale, queda marcada en Revisar.
+**Is it perfect?** No. It's a small model running on your PC. In a 24-episode season read line by line, everything
+was understandable, but each episode had quite a few lines to touch up: the odd wrong meaning and many that sound
+too literal. Go through Review before sharing it.
 
-**El archivo AniSub.exe no cambia de icono.** Es normal: el suyo va grabado dentro. Cambian la barra de
-tareas y los accesos directos; usa uno de esos en el escritorio.
+**What if the model gets stuck in the middle of the night?** If it keeps repeating itself, the app splits those lines,
+asks for them another way and carries on with the season. If one doesn't come out, it's marked in Review.
 
-## Dónde guarda las cosas
+**The icon of AniSub.exe doesn't change.** That's normal: its own is built in. The taskbar and the shortcuts change;
+use one of those on your desktop.
 
-Todo está en `%LOCALAPPDATA%\AniSub` (pégalo en la barra del Explorador):
+## Where it keeps things
 
-| Carpeta | Contenido |
+Everything is in `%LOCALAPPDATA%\AniSub` (paste it in the Explorer bar). The folder names are in Spanish:
+
+| Folder | Contents |
 |---|---|
-| `glosarios` | Tus glosarios. **Haz copia de esta** |
-| `progreso` | Lo traducido, por episodio e idioma |
-| `escuchado` | Lo transcrito de videos sin subtítulos |
-| `plantillas` | Tus plantillas, con sus imágenes |
-| `iconos` | Los iconos de los accesos directos |
-| `ffmpeg`, `voz` | Programas instalados por la app |
-| `ajustes.json` | Tus preferencias |
+| `glosarios` | Your glossaries. **Back this one up** |
+| `progreso` | What's been translated, by episode and language |
+| `escuchado` | What was transcribed from videos without subtitles |
+| `plantillas` | Your themes, with their images |
+| `iconos` | The icons for the shortcuts |
+| `ffmpeg`, `voz` | Programs installed by the app |
+| `ajustes.json` | Your settings |
 
-Los modelos los guarda Ollama en `%USERPROFILE%\.ollama`.
+Ollama keeps the models in `%USERPROFILE%\.ollama`.
 
-## Para programadores
+## For developers
 
-Rust, con [egui](https://github.com/emilk/egui) para la ventana.
+Rust, with [egui](https://github.com/emilk/egui) for the window. The code and its comments are in Spanish.
 
 ```powershell
 cargo build --release
 cargo test --workspace
 ```
 
-Para crear el instalador, con [Inno Setup 6.7](https://jrsoftware.org/isinfo.php) o posterior:
+To create the installer, with [Inno Setup 6.7](https://jrsoftware.org/isinfo.php) or later:
 
 ```powershell
 .\instalador\crear.ps1
 ```
 
-Queda en `dist\instalador`. En silencio: `/VERYSILENT /PIEZAS=ffmpeg,voz,ollama,modelo=translategemma:4b`.
-El desinstalador en silencio solo quita el programa.
+It goes to `dist\instalador`. Silent mode: `/VERYSILENT /LANG=en /PIEZAS=ffmpeg,voz,ollama,modelo=translategemma:4b`.
+The silent uninstaller only removes the program.
 
-La app queda en `target\release\anisub-app.exe`. Hay también un comando, para subtítulos sueltos:
+The app ends up in `target\release\anisub-app.exe`. There's also a command, for loose subtitles:
 
 ```powershell
 target\release\anisub.exe --in "Ep01.srt" --lang fr --glossary data\higurashi.json
@@ -433,57 +450,58 @@ target\release\anisub.exe --in "Ep01.srt" --lang fr --glossary data\higurashi.js
 
 ```
 anisub/
-├─ core/  la lógica, sin ventana
-│   ├─ document, srt, ass, vtt, tags   leer y escribir subtítulos conservando todo
-│   ├─ lang, glossary                  idiomas y glosario
-│   ├─ translate, pipeline             hablar con el modelo, lotes y control de calidad
-│   ├─ tone                            que las groserías no salgan suavizadas
-│   ├─ voice, agree                    reconocer la voz y corregir la concordancia
-│   ├─ listen                          transcribir el audio (whisper.cpp)
-│   ├─ engine                          Ollama: instalar, modelos y .gguf propio
-│   └─ media, export, store            ffmpeg, guardar y empaquetar, avance
-├─ ui/    la ventana; una sección por archivo en src/views
-├─ cli/   el comando
-├─ instalador/  el instalador, el desinstalador y las licencias de terceros
-└─ data/  glosarios de fábrica
+├─ core/  the logic, without a window
+│   ├─ document, srt, ass, vtt, tags   read and write subtitles without losing anything
+│   ├─ i18n, idiomas/                  the language of the app: one file per language
+│   ├─ lang, glossary                  subtitle languages and glossary
+│   ├─ translate, pipeline             talk to the model, batches and quality checks
+│   ├─ tone                            keep swearing from being softened
+│   ├─ voice, agree                    recognize the voice and fix the agreement
+│   ├─ listen                          transcribe the audio (whisper.cpp)
+│   ├─ engine                          Ollama: install, models and your own .gguf
+│   └─ media, export, store            ffmpeg, saving and packing, progress
+├─ ui/    the window; one section per file in src/views
+├─ cli/   the command
+├─ instalador/  the installer, the uninstaller and third-party licenses
+└─ data/  built-in glossaries
 ```
 
-`cargo run --release -p anisub_core --example video` prueba todo el proceso con un video real, sin
-abrir la ventana.
+`cargo run --release -p anisub_core --example video` tries the whole process with a real video, without opening the
+window.
 
-## Mejorar AniSub
+## Improve AniSub
 
-Toda ayuda vale: código, glosarios, plantillas o avisar de una mala traducción.
+All help is welcome: code, glossaries, themes, or reporting a bad translation. You can write in English or Spanish.
 
-- **¿Tradujo algo mal?** Abre un aviso (*issue*) con la frase original, lo que salió, lo que debería decir,
-  el idioma y el modelo.
-- **¿Sabes programar?** Haz una copia (*fork*), cambia lo que quieras, pasa `cargo test --workspace` y
-  manda tu propuesta (*pull request*).
-- **¿Hiciste una plantilla?** Compártela solo con imágenes tuyas o que tengas permiso para usar.
+- **Did it translate something wrong?** Open an issue with the original line, what came out, what it should say, the
+  language and the model.
+- **Does a sentence in the app sound odd in your language?** Each one has its file in `core/idiomas`
+  (`en.json`, `fr.json`…), with the Spanish text on the left and the translation on the right. Edit it and send a
+  pull request: you don't need to know how to program.
+- **Can you code?** Fork it, change whatever you like, run `cargo test --workspace` and send a pull request.
+- **Did you make a theme?** Share it only with images that are yours or that you're allowed to use.
 
-No subas videos, subtítulos completos ni imágenes de personajes: tienen dueño.
+Please don't upload videos, complete subtitles or images of characters: they belong to their owners.
 
-## Créditos y licencia
+## Credits and license
 
-AniSub fue creado por **[MrIndi](https://github.com/mrindi2010-code)**.
+AniSub was created by **[MrIndi](https://github.com/mrindi2010-code)**.
 
 | | |
 |---|---|
-| Idea, dirección de arte y estilo, pruebas | MrIndi |
-| Ayuda con el código | [Claude](https://claude.com), de Anthropic |
+| Idea, art and style direction, testing | MrIndi |
+| Help with the code | [Claude](https://claude.com), by Anthropic |
 
-Se distribuye con la [Licencia Apache 2.0](LICENSE). Puedes usarlo, cambiarlo y compartirlo, también en
-proyectos de pago, con tres condiciones: incluir la licencia, conservar el aviso [NOTICE](NOTICE), que
-nombra a su autor original, y decir qué archivos cambiaste.
+It's distributed under the [Apache License 2.0](LICENSE). You can use it, change it and share it, also in paid
+projects, with three conditions: include the license, keep the [NOTICE](NOTICE), which names its original author, and
+say which files you changed.
 
-AniSub se apoya en [ffmpeg](https://ffmpeg.org), [Ollama](https://ollama.com),
+AniSub builds on [ffmpeg](https://ffmpeg.org), [Ollama](https://ollama.com),
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp),
-[TranslateGemma](https://ollama.com/library/translategemma) y
-[egui](https://github.com/emilk/egui). Los programas y los modelos se descargan de su sitio oficial y cada
-uno tiene su licencia. Lo que va dentro de AniSub está en
+[TranslateGemma](https://ollama.com/library/translategemma) and [egui](https://github.com/emilk/egui). The programs
+and models are downloaded from their official sites and each has its own license. What's inside AniSub is listed in
 [LICENCIAS_DE_TERCEROS.txt](LICENCIAS_DE_TERCEROS.txt).
 
-El sombrero, los fondos y los círculos son originales de este proyecto (`ui/arte`, que se genera con los
-guiones de `ui/arte/fuentes`, y `ui/src/circle.rs`). Los personajes y series que se nombran son de sus
-dueños: este es un proyecto de fans, sin relación con ellos. Usa AniSub con videos e imágenes que tengas
-derecho a usar.
+The hat, the backgrounds and the circles are original to this project (`ui/arte`, generated by the scripts in
+`ui/arte/fuentes`, and `ui/src/circle.rs`). The characters and series mentioned belong to their owners: this is a fan
+project with no connection to them. Use AniSub with videos and images you have the right to use.

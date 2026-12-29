@@ -1,5 +1,7 @@
 # Guía de glosarios
 
+[English](GLOSSARIES.md) · **Español**
+
 Un glosario le cuenta a AniSub lo que tú ya sabes de tu anime: quién es cada personaje, si es mujer u
 hombre, cómo habla y qué palabras tienen que salir siempre igual. Con uno bueno, los nombres dejan
 de bailar y el género sale bien. Se hace una vez por serie y sirve para todos sus episodios.

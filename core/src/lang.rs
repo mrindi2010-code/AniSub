@@ -114,16 +114,33 @@ impl Voice {
         }
     }
 
-    /// Del texto libre del glosario: "mujer (niña)", "hombre", "no binario"…
+    /// Del texto libre del glosario: "mujer (niña)", "hombre", "no binario"… La app escribe en español,
+    /// pero quien edite el archivo a mano puede usar su idioma.
     pub fn from_gender(g: &str) -> Option<Voice> {
         let g = g.trim().to_lowercase();
         let is = |v: &[&str]| v.iter().any(|w| g.starts_with(w));
-        if is(&["mujer", "chica", "niña", "femenin", "female", "f "]) || g == "f" {
+        if is(&["mujer", "chica", "niña", "femenin", "female", "woman", "girl", "mulher", "femme", "donna", "frau", "امرأة", "f "]) || g == "f" {
             Some(Voice::Female)
-        } else if is(&["hombre", "chico", "niño", "masculin", "male", "m "]) || g == "m" {
+        } else if is(&["hombre", "chico", "niño", "masculin", "male", "man", "boy", "homem", "homme", "uomo", "رجل", "m "]) || g == "m" {
             Some(Voice::Male)
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn el_genero_del_glosario_en_cualquier_idioma() {
+        for w in ["mujer (niña)", "Female", "woman", "mulher", "femme", "donna", "Frau", "امرأة", "f"] {
+            assert_eq!(Voice::from_gender(w), Some(Voice::Female), "{w}");
+        }
+        for w in ["hombre", "male", "Man", "homem", "homme", "uomo", "Mann", "رجل", "M"] {
+            assert_eq!(Voice::from_gender(w), Some(Voice::Male), "{w}");
+        }
+        assert_eq!(Voice::from_gender("no binario"), None);
     }
 }
