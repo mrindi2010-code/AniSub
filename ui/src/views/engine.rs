@@ -3,15 +3,15 @@
 use std::sync::atomic::Ordering;
 
 use anisub_core::engine::CHOICES;
-use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, Label, Layout, Rect, RichText, Role, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2, WidgetInfo};
+use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, Layout, Rect, RichText, Role, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2, WidgetInfo};
 
 use super::*;
 
 pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
     ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.set_max_width(ui.available_width() - 8.0);
-        ui.label(RichText::new("Motor").font(display(30.0)));
-        ui.label(muted("Todo corre en tu PC y es gratis. Lo que falte se instala desde aquí."));
+        ui.say(RichText::new(tr("Motor")).font(display(30.0)));
+        ui.say(muted(tr("Todo corre en tu PC y es gratis. Lo que falte se instala desde aquí.")));
         ui.add_space(8.0);
         parts(app, ui);
         ui.add_space(16.0);
@@ -24,19 +24,19 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
 }
 
 fn parts(app: &mut App, ui: &mut Ui) {
-    section(ui, "Lo necesario");
+    section(ui, tr("Lo necesario"));
     if app.setup.is_some() {
         setup_progress(app, ui);
     }
     for (_, e) in &app.setup_errors {
-        ui.add(Label::new(RichText::new(format!("No se pudo instalar. {e}")).color(RED)).wrap());
+        ui.para(RichText::new(tf!("No se pudo instalar. {}", e)).color(RED));
     }
     let free = app.setup.is_none();
     let on = matches!(app.ollama, Ollama::On(_));
     let rows = [
-        (Part::Ffmpeg, Icon::Film, "ffmpeg", "Lee los videos y dibuja la vista previa", app.ffmpeg, app.ffmpeg),
-        (Part::Ollama, Icon::Spark, "Ollama", "Hace funcionar el modelo que traduce", app.ollama_there || on, on),
-        (Part::Listener, Icon::Ear, "Reconocedor de voz", "Escribe lo que se dice cuando un video no trae subtítulos", app.listener, app.listener),
+        (Part::Ffmpeg, Icon::Film, "ffmpeg", tr("Lee los videos y dibuja la vista previa"), app.ffmpeg, app.ffmpeg),
+        (Part::Ollama, Icon::Spark, "Ollama", tr("Hace funcionar el modelo que traduce"), app.ollama_there || on, on),
+        (Part::Listener, Icon::Ear, tr("Reconocedor de voz"), tr("Escribe lo que se dice cuando un video no trae subtítulos"), app.listener, app.listener),
     ];
     const GAP: f32 = 12.0;
     let w = (ui.available_width() - GAP * 2.0) / 3.0;
@@ -58,12 +58,12 @@ fn parts(app: &mut App, ui: &mut Ui) {
                 if works {
                     let (d, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
                     icon(ui.painter(), d, Icon::Check, GREEN);
-                    ui.label(RichText::new("Listo").color(GREEN));
+                    ui.say(RichText::new(tr("Listo")).color(GREEN));
                 } else if there {
-                    if btn(Kind::Secondary, if app.opening { "Abriendo…" } else { "Encender" }).enabled(!app.opening).show(ui).clicked() {
+                    if btn(Kind::Secondary, if app.opening { tr("Abriendo…") } else { tr("Encender") }).enabled(!app.opening).show(ui).clicked() {
                         wake = true;
                     }
-                } else if btn(Kind::Secondary, &format!("Instalar · {}", size(part_size(&part)))).icon(Icon::Download).enabled(free).show(ui).clicked() {
+                } else if btn(Kind::Secondary, &tf!("Instalar · {}", size(part_size(&part)))).icon(Icon::Download).enabled(free).show(ui).clicked() {
                     todo = Some(part);
                 }
             });
@@ -79,8 +79,8 @@ fn parts(app: &mut App, ui: &mut Ui) {
 
 fn models(app: &mut App, ui: &mut Ui) {
     ui.horizontal(|ui| {
-        section(ui, "Modelo que traduce");
-        if icon_btn(ui, Icon::Refresh, "Volver a buscar modelos").clicked() {
+        section(ui, tr("Modelo que traduce"));
+        if icon_btn(ui, Icon::Refresh, tr("Volver a buscar modelos")).clicked() {
             app.bus.list_models(crate::app::OLLAMA.into());
         }
     });
@@ -107,22 +107,22 @@ fn models(app: &mut App, ui: &mut Ui) {
         }
         let fits = anisub_core::engine::gpu_layers(m.size).is_some();
         let speed = match vram {
-            Some(_) if fits => ("Cabe entero en tu gráfica", GREEN),
-            Some(_) => ("Más grande que tu gráfica: irá lento", pal().ember),
-            None => ("Sin gráfica NVIDIA: irá lento", pal().ember),
+            Some(_) if fits => (tr("Cabe entero en tu gráfica"), GREEN),
+            Some(_) => (tr("Más grande que tu gráfica: irá lento"), pal().ember),
+            None => (tr("Sin gráfica NVIDIA: irá lento"), pal().ember),
         };
-        let tag = p.layout_no_wrap(speed.0.into(), font(SMALL), speed.1);
+        let tag = line(p, speed.0, font(SMALL), speed.1);
         let tw = tag.size().x;
         p.galley(pos2(r.right() - 18.0 - tw, r.center().y - tag.size().y / 2.0), tag, speed.1);
         let text = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + 48.0, r.top() + y), pos2(r.right() - 36.0 - tw, r.top() + y + h));
         clipped(ui, text(11.0, 20.0), &format!("{}   {} · {}", c.map_or(m.name.as_str(), |c| c.title), m.params, size(m.size)), bold(BODY), TEXT, 1);
-        clipped(ui, text(32.0, 18.0), c.map_or("Instalado en tu Ollama", |c| c.why), font(SMALL + 0.5), MUTED, 1);
+        clipped(ui, text(32.0, 18.0), c.map_or(tr("Instalado en tu Ollama"), |c| tr(c.why)), font(SMALL + 0.5), MUTED, 1);
         if free && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
             pick = Some(m.name.clone());
         }
     }
     if ready && have.is_empty() {
-        ui.label(muted("Aún no tienes ninguno. El primero de la lista es el que mejor va en la mayoría de los PC."));
+        ui.say(muted(tr("Aún no tienes ninguno. El primero de la lista es el que mejor va en la mayoría de los PC.")));
     }
     for c in CHOICES.iter().filter(|c| !have.iter().any(|m| m.name == c.name)) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::hover());
@@ -130,20 +130,20 @@ fn models(app: &mut App, ui: &mut Ui) {
         p.rect(r, CornerRadius::same(14), Color32::TRANSPARENT, Stroke::new(1.0, pal().line), StrokeKind::Inside);
         let i = Rect::from_center_size(pos2(r.left() + 26.0, r.center().y), Vec2::splat(18.0));
         icon(p, i, Icon::Download, MUTED);
-        let text = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + 48.0, r.top() + y), pos2(r.right() - 150.0, r.top() + y + h));
+        let text = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + 48.0, r.top() + y), pos2(r.right() - 170.0, r.top() + y + h));
         clipped(ui, text(11.0, 20.0), &format!("{}   {}", c.title, size(c.bytes)), bold(BODY), TEXT, 1);
-        clipped(ui, text(32.0, 18.0), c.why, font(SMALL + 0.5), MUTED, 1);
-        let b = Rect::from_min_max(pos2(r.right() - 144.0, r.top()), r.max - vec2(14.0, 0.0));
+        clipped(ui, text(32.0, 18.0), tr(c.why), font(SMALL + 0.5), MUTED, 1);
+        let b = Rect::from_min_max(pos2(r.right() - 164.0, r.top()), r.max - vec2(14.0, 0.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(b).layout(Layout::right_to_left(Align::Center)), |ui| {
-            if btn(Kind::Secondary, "Descargar").enabled(free && ready).show(ui).clicked() {
+            if btn(Kind::Secondary, tr("Descargar")).enabled(free && ready).show(ui).clicked() {
                 get = Some(c.name.to_string());
             }
         });
     }
     ui.horizontal(|ui| {
-        ui.add_sized(vec2(330.0, 34.0), TextEdit::singleline(&mut app.other_model).hint_text("Otro de ollama.com, p. ej. gemma3:4b").align(egui::Align2::LEFT_CENTER));
+        ui.add_sized(vec2(330.0, 34.0), TextEdit::singleline(&mut app.other_model).hint_text(plain(ui, tr("Otro de ollama.com, p. ej. gemma3:4b"))).align(egui::Align2::LEFT_CENTER));
         let name = app.other_model.trim().to_string();
-        if btn(Kind::Ghost, "Descargar ese").enabled(free && ready && !name.is_empty()).show(ui).clicked() {
+        if btn(Kind::Ghost, tr("Descargar ese")).enabled(free && ready && !name.is_empty()).show(ui).clicked() {
             get = Some(name);
             app.other_model.clear();
         }
@@ -157,42 +157,42 @@ fn models(app: &mut App, ui: &mut Ui) {
 }
 
 fn own_model(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
-    section(ui, "Tu propio modelo");
+    section(ui, tr("Tu propio modelo"));
     let ready = matches!(app.ollama, Ollama::On(_));
     panel_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.add(Label::new(muted("¿Tienes un modelo en un archivo .gguf? Elígelo y, si viene con uno, su Modelfile. La app lo registra en Ollama y queda en la lista de arriba.")).wrap());
+        ui.para(muted(tr("¿Tienes un modelo en un archivo .gguf? Elígelo y, si viene con uno, su Modelfile. La app lo registra en Ollama y queda en la lista de arriba.")));
         ui.add_space(4.0);
         let busy = app.import.busy.is_some();
         let short = |p: &Option<std::path::PathBuf>, none: &str| p.as_ref().and_then(|p| p.file_name()).map_or(none.to_string(), |n| n.to_string_lossy().into_owned());
         ui.add_enabled_ui(!busy && ready, |ui| {
             ui.horizontal(|ui| {
-                if btn(Kind::Secondary, "Elegir .gguf").icon(Icon::Folder).enabled(!busy && ready).show(ui).clicked() {
+                if btn(Kind::Secondary, tr("Elegir .gguf")).icon(Icon::Folder).enabled(!busy && ready).show(ui).clicked() {
                     app.bus.pick_gguf(dialog(frame));
                 }
-                ui.add(Label::new(RichText::new(short(&app.import.gguf, "Ningún archivo")).color(if app.import.gguf.is_some() { TEXT } else { MUTED })).truncate());
+                ui.brief(RichText::new(short(&app.import.gguf, tr("Ningún archivo"))).color(if app.import.gguf.is_some() { TEXT } else { MUTED }));
             });
             ui.horizontal(|ui| {
-                if btn(Kind::Secondary, "Elegir Modelfile").icon(Icon::Text).enabled(!busy && ready).show(ui).clicked() {
+                if btn(Kind::Secondary, tr("Elegir Modelfile")).icon(Icon::Text).enabled(!busy && ready).show(ui).clicked() {
                     app.bus.pick_modelfile(dialog(frame));
                 }
-                ui.add(Label::new(RichText::new(short(&app.import.modelfile, "Opcional")).color(if app.import.modelfile.is_some() { TEXT } else { MUTED })).truncate());
-                if app.import.modelfile.is_some() && icon_btn(ui, Icon::Close, "Quitar el Modelfile").clicked() {
+                ui.brief(RichText::new(short(&app.import.modelfile, tr("Opcional"))).color(if app.import.modelfile.is_some() { TEXT } else { MUTED }));
+                if app.import.modelfile.is_some() && icon_btn(ui, Icon::Close, tr("Quitar el Modelfile")).clicked() {
                     app.import.modelfile = None;
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(small("Nombre"));
-                ui.add_sized(vec2(260.0, 34.0), TextEdit::singleline(&mut app.import.name).hint_text("mi-modelo").align(egui::Align2::LEFT_CENTER));
-                if btn(Kind::Primary, "Usar este modelo").enabled(!busy && ready && app.import.gguf.is_some()).show(ui).clicked() {
+                ui.say(small(tr("Nombre")));
+                ui.add_sized(vec2(260.0, 34.0), TextEdit::singleline(&mut app.import.name).hint_text(tr("mi-modelo")).align(egui::Align2::LEFT_CENTER));
+                if btn(Kind::Primary, tr("Usar este modelo")).enabled(!busy && ready && app.import.gguf.is_some()).show(ui).clicked() {
                     app.import_model();
                 }
             });
         });
         if let Some(c) = &app.import.busy {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(if app.import.says.is_empty() { "Copiando el modelo…" } else { &app.import.says }).color(pal().gold));
-                if btn(Kind::Ghost, "Cancelar").show(ui).clicked() {
+                ui.say(RichText::new(if app.import.says.is_empty() { tr("Copiando el modelo…") } else { &app.import.says }).color(pal().gold));
+                if btn(Kind::Ghost, tr("Cancelar")).show(ui).clicked() {
                     c.store(true, Ordering::Relaxed);
                 }
             });
@@ -200,13 +200,13 @@ fn own_model(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
         }
         match &app.import.result {
             Some(Ok(n)) => {
-                ui.label(RichText::new(format!("Listo: \"{n}\" ya está en la lista y elegido.")).color(GREEN));
+                ui.say(RichText::new(tf!("Listo: «{}» ya está en la lista y elegido.", n)).color(GREEN));
             }
             Some(Err(e)) => {
-                ui.add(Label::new(RichText::new(e).color(RED)).wrap());
+                ui.para(RichText::new(e).color(RED));
             }
             None if !ready => {
-                ui.label(small("Primero instala o enciende Ollama."));
+                ui.say(small(tr("Primero instala o enciende Ollama.")));
             }
             None => {}
         }

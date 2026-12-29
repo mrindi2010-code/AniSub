@@ -10,6 +10,7 @@ use std::time::Duration;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 
+use crate::i18n::tr;
 use crate::lang::Source;
 
 pub const FFMPEG_URL: &str =
@@ -67,7 +68,7 @@ pub fn quiet_command(program: &Path) -> Command {
 pub struct Cancelled;
 impl std::fmt::Display for Cancelled {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("Cancelado")
+        f.write_str(tr("Cancelado"))
     }
 }
 impl std::error::Error for Cancelled {}
@@ -82,7 +83,7 @@ pub(crate) fn run(mut cmd: Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .with_context(|| format!("no pude ejecutar {name}"))?;
+        .with_context(|| crate::tf!("no pude ejecutar {}", name))?;
     fn slurp(mut r: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {
         std::thread::spawn(move || {
             let mut b = Vec::new();
@@ -106,7 +107,7 @@ pub(crate) fn run(mut cmd: Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
     let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
     if !status.success() {
         let e = String::from_utf8_lossy(&err);
-        let last = e.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("sin detalles");
+        let last = e.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or(tr("sin detalles"));
         bail!("{name}: {}", last.trim());
     }
     Ok(out)
@@ -160,17 +161,17 @@ impl SubTrack {
             parts.push(self.title.clone());
         }
         parts.push(match self.language.to_lowercase().split(['-', '_']).next().unwrap_or("") {
-            "" => "no dice el idioma".into(),
-            "eng" | "en" => "inglés".into(),
-            "spa" | "es" => "español".into(),
-            "jpn" | "ja" => "japonés".into(),
+            "" => tr("no dice el idioma").into(),
+            "eng" | "en" => tr("inglés").into(),
+            "spa" | "es" => tr("español").into(),
+            "jpn" | "ja" => tr("japonés").into(),
             _ => self.language.clone(),
         });
         if self.is_image() {
-            parts.push("imagen, no se puede leer".into());
+            parts.push(tr("imagen, no se puede leer").into());
         }
         if self.forced {
-            parts.push("forzada".into());
+            parts.push(tr("forzada").into());
         }
         let s = parts.join(" · ");
         s.chars().take(1).flat_map(char::to_uppercase).chain(s.chars().skip(1)).collect()
@@ -192,7 +193,7 @@ pub struct MediaInfo {
 }
 
 pub fn parse_probe(json: &str) -> Result<MediaInfo> {
-    let v: Value = serde_json::from_str(json).context("ffprobe devolvió algo ilegible")?;
+    let v: Value = serde_json::from_str(json).context(tr("ffprobe devolvió algo ilegible"))?;
     let tag = |s: &Value, key: &str| -> String {
         s["tags"]
             .as_object()
@@ -229,7 +230,7 @@ pub fn probe(tools: &Tools, video: &Path) -> Result<MediaInfo> {
     let mut c = quiet_command(&tools.ffprobe);
     c.args(["-v", "quiet", "-print_format", "json", "-show_format", "-show_streams"]).arg(video);
     let out = run(c, &AtomicBool::new(false))
-        .with_context(|| "no pude leer el video (¿está dañado o en uso?)")?;
+        .with_context(|| tr("no pude leer el video (¿está dañado o en uso?)"))?;
     parse_probe(&String::from_utf8_lossy(&out))
 }
 
@@ -262,7 +263,7 @@ pub fn extract(
     cancel: &AtomicBool,
 ) -> Result<PathBuf> {
     if track.is_image() {
-        bail!("esa pista son imágenes ({}): haría falta OCR", track.codec);
+        bail!(crate::tf!("esa pista son imágenes ({}): haría falta OCR", track.codec));
     }
     let (ext, codec) = if track.is_ass() { ("ass", "copy") } else { ("srt", "srt") };
     let mut out = out_stem.as_os_str().to_owned();
@@ -282,7 +283,7 @@ pub fn extract(
     }
     if std::fs::metadata(&out).map_or(true, |m| m.len() == 0) {
         let _ = std::fs::remove_file(&out);
-        bail!("la pista \"{}\" está vacía", track.label());
+        bail!(crate::tf!("la pista «{}» está vacía", track.label()));
     }
     Ok(out)
 }
@@ -320,7 +321,7 @@ pub fn render_frame(
     let _ = std::fs::remove_file(dir.join(&name));
     let out = out?;
     if out.len() != (w * h * 4) as usize {
-        bail!("ffmpeg no devolvió un fotograma completo");
+        bail!(tr("ffmpeg no devolvió un fotograma completo"));
     }
     Ok(out)
 }
@@ -335,7 +336,7 @@ pub fn thumbnail(tools: &Tools, video: &Path, at: f64, (w, h): (u32, u32)) -> Re
         .args(["-f", "rawvideo", "-pix_fmt", "rgba", "-"]);
     let out = run(c, &AtomicBool::new(false))?;
     if out.len() != (w * h * 4) as usize {
-        bail!("ffmpeg no devolvió un fotograma completo");
+        bail!(tr("ffmpeg no devolvió un fotograma completo"));
     }
     Ok(out)
 }
@@ -351,7 +352,7 @@ pub enum InstallStep {
 pub fn download(url: &str, dest: &Path, sha256: Option<&str>, cancel: &AtomicBool, progress: &mut dyn FnMut(u64, u64)) -> Result<()> {
     use sha2::Digest;
     if let Some(d) = dest.parent() {
-        std::fs::create_dir_all(d).with_context(|| format!("no pude crear {}", d.display()))?;
+        std::fs::create_dir_all(d).with_context(|| crate::tf!("no pude crear {}", d.display()))?;
     }
     let mut part = dest.as_os_str().to_owned();
     part.push(".part");
@@ -362,9 +363,9 @@ pub fn download(url: &str, dest: &Path, sha256: Option<&str>, cancel: &AtomicBoo
         let mut resp = client
             .get(url)
             .send()
-            .with_context(|| format!("no pude conectar con {host}; revisa tu internet"))?
+            .with_context(|| crate::tf!("no pude conectar con {}; revisa tu internet", host))?
             .error_for_status()
-            .with_context(|| format!("{host} no entregó la descarga"))?;
+            .with_context(|| crate::tf!("{} no entregó la descarga", host))?;
         let total = resp.content_length().unwrap_or(0);
         let mut file = std::io::BufWriter::new(std::fs::File::create(&part)?);
         let (mut buf, mut done, mut sum) = (vec![0u8; 256 * 1024], 0u64, sha2::Sha256::new());
@@ -372,11 +373,11 @@ pub fn download(url: &str, dest: &Path, sha256: Option<&str>, cancel: &AtomicBoo
             if cancel.load(Ordering::Relaxed) {
                 return Err(Cancelled.into());
             }
-            let n = resp.read(&mut buf).context("se cortó la descarga")?;
+            let n = resp.read(&mut buf).context(tr("se cortó la descarga"))?;
             if n == 0 {
                 break;
             }
-            file.write_all(&buf[..n]).context("no pude guardar la descarga (¿disco lleno?)")?;
+            file.write_all(&buf[..n]).context(tr("no pude guardar la descarga (¿disco lleno?)"))?;
             sum.update(&buf[..n]);
             done += n as u64;
             progress(done, total);
@@ -384,13 +385,13 @@ pub fn download(url: &str, dest: &Path, sha256: Option<&str>, cancel: &AtomicBoo
         file.flush()?;
         drop(file);
         if total != 0 && done != total {
-            bail!("la descarga llegó incompleta; inténtalo de nuevo");
+            bail!(tr("la descarga llegó incompleta; inténtalo de nuevo"));
         }
         let got: String = sum.finalize().iter().map(|b| format!("{b:02x}")).collect();
         if sha256.is_some_and(|s| !s.eq_ignore_ascii_case(&got)) {
-            bail!("la descarga no es la esperada (la huella no coincide); no la he usado");
+            bail!(tr("la descarga no es la esperada (la huella no coincide); no la he usado"));
         }
-        std::fs::rename(&part, dest).with_context(|| format!("no pude guardar {}", dest.display()))
+        std::fs::rename(&part, dest).with_context(|| crate::tf!("no pude guardar {}", dest.display()))
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
@@ -425,26 +426,26 @@ pub fn nvidia_memory() -> Option<u64> {
 
 fn unpack_tools(zip_path: &Path, dest: &Path) -> Result<Tools> {
     let mut zip = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(zip_path)?))
-        .context("el archivo descargado no es un .zip válido")?;
+        .context(tr("el archivo descargado no es un .zip válido"))?;
     for exe in ["ffmpeg.exe", "ffprobe.exe"] {
         let inside = zip
             .file_names()
             .filter_map(|n| n.ok())
             .find(|n| n.ends_with(&format!("/bin/{exe}")))
             .map(|n| n.into_owned())
-            .with_context(|| format!("la descarga no trae {exe}"))?;
+            .with_context(|| crate::tf!("la descarga no trae {}", exe))?;
         // Se escribe aparte y se renombra al final: nunca queda un .exe a medias.
         let part = dest.join(format!("{exe}.part"));
         let mut from = zip.by_name(&inside)?;
         let mut to = std::fs::File::create(&part)?;
-        std::io::copy(&mut from, &mut to).with_context(|| format!("no pude descomprimir {exe}"))?;
+        std::io::copy(&mut from, &mut to).with_context(|| crate::tf!("no pude descomprimir {}", exe))?;
         drop(to);
         std::fs::rename(&part, dest.join(exe))?;
     }
-    let tools = Tools::in_dir(dest).context("ffmpeg no quedó instalado")?;
+    let tools = Tools::in_dir(dest).context(tr("ffmpeg no quedó instalado"))?;
     let mut c = quiet_command(&tools.ffmpeg);
     c.arg("-version");
-    run(c, &AtomicBool::new(false)).context("ffmpeg se instaló pero no arranca")?;
+    run(c, &AtomicBool::new(false)).context(tr("ffmpeg se instaló pero no arranca"))?;
     Ok(tools)
 }
 

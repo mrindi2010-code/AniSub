@@ -1,5 +1,5 @@
-//! Lo que piden el instalador y el desinstalador de AniSub: `AniSub.exe --estado`, `--instalar` y
-//! `--quitar`. Sin ventana; contesta con una línea por aviso: por la salida o, con `--avisos`, en un
+//! Lo que piden el instalador y el desinstalador de AniSub: `AniSub.exe --estado`, `--instalar`,
+//! `--quitar` e `--idioma`. Las tres primeras contestan en el idioma que diga `--idioma`. Sin ventana; contesta con una línea por aviso: por la salida o, con `--avisos`, en un
 //! archivo que el instalador va leyendo (así su ventana no se queda congelada).
 
 use std::io::Write;
@@ -8,9 +8,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use anisub_core::engine::{self, Installed, NeedsRestart, CHOICES};
+use anisub_core::i18n::{self, decimal, tr};
 use anisub_core::listen::{self, Listener};
 use anisub_core::media::{data_dir, nvidia_memory, Cancelled, InstallStep, Tools};
-use anisub_core::{Glossary, Translator};
+use anisub_core::{tf, Glossary, Translator};
 
 use crate::app::{OLLAMA, SUGGESTED_MODEL};
 use crate::jobs::{install, Part};
@@ -22,7 +23,11 @@ const CANCELLED: i32 = 2;
 /// `None` si no es una orden del instalador: la app se abre como siempre.
 pub fn command(args: &[String]) -> Option<i32> {
     let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(String::as_str);
+    if let Some(code) = after("--idioma").filter(|_| args[0].starts_with("--")) {
+        i18n::set(code);
+    }
     match args.first()?.as_str() {
+        "--idioma" => first_speech(),
         "--estado" => state(),
         "--instalar" => {
             if let Some(f) = after("--avisos") {
@@ -76,7 +81,7 @@ fn state() {
     // La 12B solo compensa si cabe entera en la gráfica.
     let best = CHOICES.iter().find(|c| gpu >= 11_000 && c.name == "translategemma:12b").map_or(SUGGESTED_MODEL, |c| c.name);
     for c in &CHOICES {
-        say(&format!("opcion={}|{}|{}|{}|{}", c.name, c.title, c.bytes / 1_000_000, yes(c.name == best), c.why));
+        say(&format!("opcion={}|{}|{}|{}|{}", c.name, c.title, c.bytes / 1_000_000, yes(c.name == best), tr(c.why)));
     }
     if let Some(o) = Installed::find() {
         for m in o.stored() {
@@ -100,7 +105,7 @@ fn title(p: &Part) -> &str {
     match p {
         Part::Ffmpeg => "ffmpeg",
         Part::Ollama => "Ollama",
-        Part::Listener => "el reconocedor de voz",
+        Part::Listener => tr("el reconocedor de voz"),
         Part::Model(m) => CHOICES.iter().find(|c| c.name == m).map_or(m, |c| c.title),
     }
 }
@@ -132,7 +137,7 @@ fn install_all(parts: Vec<Part>, own: Option<(PathBuf, Option<PathBuf>)>, stop: 
         if !here {
             let mut last = None::<std::time::Instant>;
             let r = if matches!(part, Part::Model(_)) && no_ollama {
-                Err(anyhow::anyhow!("primero hace falta Ollama"))
+                Err(anyhow::anyhow!(tr("primero hace falta Ollama")))
             } else {
                 ready(part).and_then(|_| {
                     install(part, OLLAMA, &cancel, &mut |s| {
@@ -164,23 +169,23 @@ fn install_all(parts: Vec<Part>, own: Option<(PathBuf, Option<PathBuf>)>, stop: 
         say(&format!("L|{}", capital(name)));
     }
     if let Some((gguf, file)) = own.filter(|_| needs_ollama && !no_ollama) {
-        say("P|-1|Registrando tu modelo…");
+        say(&format!("P|-1|{}", tr("Registrando tu modelo…")));
         let name = engine::model_name(&gguf.file_stem().unwrap_or_default().to_string_lossy());
         let r = ready(&Part::Model(name.clone())).and_then(|_| {
             engine::import(&gguf, file.as_deref(), &name, &cancel, &mut |s| {
-                say(&format!("P|-1|Registrando tu modelo: {s}"));
+                say(&format!("P|-1|{}", tf!("Registrando tu modelo: {}", s)));
             })
         });
         match r {
             Ok(n) => {
                 remember(&format!("{n}:latest"));
-                say("L|Tu modelo");
+                say(&format!("L|{}", tr("Tu modelo")));
             }
             Err(_) if cancel.load(Ordering::Relaxed) => return CANCELLED,
             Err(e) => {
                 failed = true;
                 restart(&e);
-                say(&format!("E|Tu modelo: {}", short(e)));
+                say(&format!("E|{}: {}", tr("Tu modelo"), short(e)));
             }
         }
     }
@@ -215,16 +220,33 @@ fn capital(s: &str) -> String {
 
 /// `P|<de 0 a 1000, o -1 si no se sabe>|<texto>`
 fn progress(name: &str, s: InstallStep) -> String {
-    let mb = |b: u64| if b >= 1_000_000_000 { format!("{:.2} GB", b as f64 / 1e9).replace('.', ",") } else { format!("{} MB", b / 1_000_000) };
+    let mb = |b: u64| if b >= 1_000_000_000 { format!("{} GB", decimal(b as f64 / 1e9, 2)) } else { format!("{} MB", b / 1_000_000) };
     match s {
-        InstallStep::Download { done, total } if total > 0 => format!("P|{}|Descargando {name}: {} de {}", done * 1000 / total, mb(done), mb(total)),
-        InstallStep::Download { done, .. } => format!("P|-1|Descargando {name}: {}", mb(done)),
-        InstallStep::Unpack => format!("P|-1|Instalando {name}…"),
+        InstallStep::Download { done, total } if total > 0 => format!("P|{}|{}", done * 1000 / total, tf!("Descargando {}: {} de {}", name, mb(done), mb(total))),
+        InstallStep::Download { done, .. } => format!("P|-1|{}", tf!("Descargando {}: {}", name, mb(done))),
+        InstallStep::Unpack => format!("P|-1|{}", tf!("Instalando {}…", name)),
     }
 }
 
-/// Deja elegido el modelo que se ha pedido en el instalador, sin tocar los demás ajustes.
+/// Deja elegido el modelo que se ha pedido en el instalador.
 fn remember(model: &str) {
+    settle(|j| j["model"] = model.into());
+}
+
+/// La app se abre la primera vez en el idioma del instalador. Si ya tiene uno elegido, se respeta.
+fn first_speech() {
+    settle(|j| {
+        if j["speech"].as_str().is_none_or(str::is_empty) {
+            j["speech"] = i18n::now().code.into();
+            if j["lang"].is_null() {
+                j["lang"] = i18n::now().subs.into();
+            }
+        }
+    });
+}
+
+/// Cambia un ajuste sin tocar los demás.
+fn settle(change: impl FnOnce(&mut serde_json::Value)) {
     let file = data_dir().join("ajustes.json");
     let mut j = match std::fs::read_to_string(&file) {
         Ok(t) => match serde_json::from_str::<serde_json::Value>(&t) {
@@ -234,7 +256,7 @@ fn remember(model: &str) {
         },
         Err(_) => serde_json::json!({}),
     };
-    j["model"] = model.into();
+    change(&mut j);
     let _ = std::fs::create_dir_all(data_dir());
     let _ = std::fs::write(&file, serde_json::to_vec_pretty(&j).unwrap());
 }
@@ -262,7 +284,7 @@ fn remove(list: &str) -> i32 {
     };
     if has("ollama") {
         if let Some(o) = Installed::find() {
-            say("P|-1|Quitando Ollama y sus modelos…");
+            say(&format!("P|-1|{}", tr("Quitando Ollama y sus modelos…")));
             check("Ollama", o.remove());
         }
     }
@@ -270,7 +292,7 @@ fn remove(list: &str) -> i32 {
     for p in ours {
         let tool = p.file_name().is_some_and(|n| TOOLS.iter().any(|t| n == *t));
         if has(if tool { "herramientas" } else { "datos" }) {
-            say("P|-1|Quitando lo que guardaba AniSub…");
+            say(&format!("P|-1|{}", tr("Quitando lo que guardaba AniSub…")));
             let r = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
             check(&p.display().to_string(), r.map_err(Into::into));
         }

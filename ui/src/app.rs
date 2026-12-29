@@ -9,10 +9,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anisub_core::ass::AssFile;
+use anisub_core::i18n::{self, tr};
 use anisub_core::listen::Listener;
 use anisub_core::media::{data_dir, AudioTrack, InstallStep, SubTrack, Tools};
 use anisub_core::{
-    engine, export, store, Document, Glossary, Item, Lang, Look, ModelInfo, Source, TranslateScope, Translator, Voice,
+    engine, export, store, tf, Document, Glossary, Item, Lang, Look, ModelInfo, Source, TranslateScope, Translator, Voice,
 };
 use eframe::egui;
 use serde::{Deserialize, Serialize};
@@ -194,6 +195,8 @@ pub struct Settings {
     pub look: Look,
     /// Código del idioma al que se traduce.
     pub lang: String,
+    /// Código del idioma de la app. Vacío hasta que se sabe cuál toca.
+    pub speech: String,
     /// Oír cada línea para saber si habla una mujer o un hombre.
     pub voices: bool,
     /// La plantilla puesta.
@@ -212,7 +215,8 @@ impl Default for Settings {
             pack: true,
             custom_look: false,
             look: Look::default(),
-            lang: anisub_core::LANGS[0].code.into(),
+            lang: i18n::of_system().subs.into(),
+            speech: String::new(),
             voices: true,
             skin: skins::FIRST.into(),
             pictures: Vec::new(),
@@ -337,6 +341,11 @@ impl App {
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
         let saved = set.clone();
+        // La primera vez, el idioma de Windows; después, el que se haya elegido.
+        if i18n::find(&set.speech).is_none() {
+            set.speech = i18n::of_system().code.into();
+        }
+        i18n::set(&set.speech);
         if !set.pictures.is_empty() {
             if let Some(id) = skins::adopt(&set.pictures) {
                 set.skin = id;
@@ -575,7 +584,7 @@ impl App {
     pub fn new_glossary(&mut self) {
         self.save_glossary();
         let title = self.series_name();
-        let title = if title.is_empty() { "Glosario nuevo".to_string() } else { title };
+        let title = if title.is_empty() { tr("Glosario nuevo").to_string() } else { title };
         let clean: String = title.chars().map(|c| if "\\/:*?\"<>|".contains(c) { ' ' } else { c }).collect();
         let dir = user_glossaries();
         let path = (1..)
@@ -590,11 +599,11 @@ impl App {
     }
 
     pub fn import_glossary(&mut self, p: PathBuf) -> Result<(), String> {
-        read_glossary(&p).ok_or("Ese archivo no es un glosario de AniSub.")?;
+        read_glossary(&p).ok_or(tr("Ese archivo no es un glosario de AniSub."))?;
         let own = user_glossaries().join(p.file_name().unwrap_or_default());
         if own != p {
             let _ = std::fs::create_dir_all(user_glossaries());
-            std::fs::copy(&p, &own).map_err(|e| format!("No pude copiar el glosario: {e}"))?;
+            std::fs::copy(&p, &own).map_err(|e| tf!("No pude copiar el glosario: {}", e))?;
         }
         self.reload_glossaries();
         self.choose_glossary(Some(own));
@@ -1248,7 +1257,7 @@ fn loaded(e: &mut Episode, doc: Document, lang: &Lang) {
     e.rebuild();
     e.restored = store::restore(&progress_dir(), &e.name, lang, &mut e.items);
     e.stage = if e.items.is_empty() {
-        Stage::Unusable("No encontré diálogo que traducir en este archivo.".into())
+        Stage::Unusable(tr("No encontré diálogo que traducir en este archivo.").into())
     } else {
         Stage::Ready
     };

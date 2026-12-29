@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use anisub_core::i18n::tr;
+use anisub_core::tf;
 use eframe::egui::{self, pos2, vec2, Color32, ColorImage, CornerRadius, Mesh, Painter, Pos2, Rect, Shape, TextureHandle, TextureOptions};
 use image::{imageops::FilterType, DynamicImage, GenericImageView, RgbaImage};
 
@@ -220,12 +222,22 @@ fn color(img: &RgbaImage) -> ColorImage {
     ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img)
 }
 
+/// La misma imagen, reducida si la gráfica no admite una tan grande.
+fn fit(img: ColorImage, most: usize) -> ColorImage {
+    let [w, h] = img.size();
+    if w.max(h) <= most {
+        return img;
+    }
+    let Some(full) = RgbaImage::from_raw(w as u32, h as u32, img.as_raw().to_vec()) else { return img };
+    color(&DynamicImage::from(full).resize(most as u32, most as u32, FilterType::Triangle).to_rgba8())
+}
+
 /// Lee una imagen. Con `clear` le quita el fondo si es liso.
 pub fn open(path: &Path, clear: bool) -> Result<Picture, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("No pude leer esa imagen: {e}"))?;
-    let img = image::load_from_memory(&bytes).map_err(|_| "Esa imagen no se puede abrir. Prueba con un .png, .jpg o .webp.")?;
+    let bytes = std::fs::read(path).map_err(|e| tf!("No pude leer esa imagen: {}", e))?;
+    let img = image::load_from_memory(&bytes).map_err(|_| tr("Esa imagen no se puede abrir. Prueba con un .png, .jpg o .webp."))?;
     if img.width() < 32 || img.height() < 32 {
-        return Err("Esa imagen es demasiado pequeña.".into());
+        return Err(tr("Esa imagen es demasiado pequeña.").into());
     }
     Ok(prepare(img, clear))
 }
@@ -352,7 +364,7 @@ impl Art {
 
     pub fn wear(&mut self, ctx: &egui::Context, d: Dress) {
         self.hat = Shown::new(ctx, "hat", d.hat);
-        self.sky = d.sky.map(|s| ctx.load_texture("sky", s, smooth()));
+        self.sky = d.sky.map(|s| ctx.load_texture("sky", fit(s, ctx.input(|i| i.max_texture_side)), smooth()));
     }
 
     pub fn pic(&self, pose: Pose) -> Option<&Pic> {
@@ -483,6 +495,13 @@ pub fn beside(p: &Painter, r: Rect, t: &impl Sheet, w: f32, round: CornerRadius)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn el_fondo_cabe_en_la_grafica() {
+        let img = || ColorImage::filled([2200, 900], egui::Color32::from_rgb(200, 30, 40));
+        assert_eq!((fit(img(), 2048).size(), fit(img(), 8192).size()), ([2048, 838], [2200, 900]));
+        assert_eq!(fit(img(), 2048).pixels()[5], egui::Color32::from_rgb(200, 30, 40));
+    }
     use image::Rgba;
 
     #[test]

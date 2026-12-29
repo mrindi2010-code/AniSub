@@ -2,7 +2,7 @@
 
 use anisub_core::glossary::{Character, Term};
 use anisub_core::Voice;
-use eframe::egui::{self, vec2, Align2, ComboBox, Label, Layout, RichText, Role, ScrollArea, Sense, TextEdit, Ui, WidgetInfo};
+use eframe::egui::{self, vec2, Align2, ComboBox, Layout, RichText, Role, ScrollArea, Sense, TextEdit, Ui, WidgetInfo};
 
 use super::*;
 
@@ -11,9 +11,9 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
     ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.set_max_width(ui.available_width() - 8.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Glosario").font(display(30.0)));
+            ui.say(RichText::new(tr("Glosario")).font(display(30.0)));
         });
-        ui.add(Label::new(muted("Le cuenta al traductor quién es cada personaje, si es mujer u hombre, cómo habla y qué palabras tienen que salir siempre igual. Se guarda solo.")).wrap());
+        ui.para(muted(tr("Le cuenta al traductor quién es cada personaje, si es mujer u hombre, cómo habla y qué palabras tienen que salir siempre igual. Se guarda solo.")));
         ui.add_space(8.0);
         ui.add_enabled_ui(!locked, |ui| {
             choose(app, ui, frame);
@@ -33,16 +33,16 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
 fn choose(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
     ui.horizontal(|ui| {
         let now = match &app.gloss.path {
-            Some(_) => app.gloss.g.title.clone().filter(|t| !t.is_empty()).unwrap_or("Sin título".into()),
-            None => "Sin glosario".into(),
+            Some(_) => app.gloss.g.title.clone().filter(|t| !t.is_empty()).unwrap_or(tr("Sin título").into()),
+            None => tr("Sin glosario").into(),
         };
         let mut pick = None;
-        ComboBox::from_id_salt("gloss").height(LIST).width(330.0).truncate().selected_text(RichText::new(now).font(bold(BODY))).show_ui(ui, |ui| {
-            if ui.selectable_label(app.gloss.path.is_none(), "Sin glosario").clicked() {
+        ComboBox::from_id_salt("gloss").height(LIST).width(330.0).truncate().selected_text(plain(ui, RichText::new(now).font(bold(BODY)))).show_ui(ui, |ui| {
+            if ui.selectable_label(app.gloss.path.is_none(), plain(ui, tr("Sin glosario"))).clicked() {
                 pick = Some(None);
             }
             for (p, t) in &app.gloss.list {
-                if ui.selectable_label(app.gloss.path.as_ref() == Some(p), t).clicked() {
+                if ui.selectable_label(app.gloss.path.as_ref() == Some(p), plain(ui, t)).clicked() {
                     pick = Some(Some(p.clone()));
                 }
             }
@@ -50,10 +50,10 @@ fn choose(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
         if let Some(p) = pick {
             app.choose_glossary(p);
         }
-        if btn(Kind::Secondary, "Nuevo").icon(Icon::Plus).show(ui).clicked() {
+        if btn(Kind::Secondary, tr("Nuevo")).icon(Icon::Plus).show(ui).clicked() {
             app.new_glossary();
         }
-        if btn(Kind::Ghost, "Abrir archivo").icon(Icon::Folder).show(ui).clicked() {
+        if btn(Kind::Ghost, tr("Abrir archivo")).icon(Icon::Folder).show(ui).clicked() {
             app.bus.pick_glossary(dialog(frame));
         }
     });
@@ -64,17 +64,17 @@ fn nothing(app: &mut App, ui: &mut Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(320.0, 270.0), Sense::hover());
         sigil(ui.painter(), r.center(), 128.0, 0.3, 0.0, pal().ember.gamma_multiply(0.5));
         hero(ui.painter(), app, Pose::Listen, r.center_bottom(), 262.0, 320.0);
-        ui.label(RichText::new("¿De qué anime hablamos?").font(bold(TITLE)));
-        ui.label(muted("Crea un glosario con sus personajes y los nombres y el género saldrán bien."));
+        ui.say(RichText::new(tr("¿De qué anime hablamos?")).font(bold(TITLE)));
+        ui.say(muted(tr("Crea un glosario con sus personajes y los nombres y el género saldrán bien.")));
         ui.add_space(6.0);
-        if btn(Kind::Primary, "Crear glosario").icon(Icon::Plus).tall().show(ui).clicked() {
+        if btn(Kind::Primary, tr("Crear glosario")).icon(Icon::Plus).tall().show(ui).clicked() {
             app.new_glossary();
         }
     });
 }
 
 fn field(ui: &mut Ui, s: &mut String, w: f32, hint: &str) -> bool {
-    ui.add_sized(vec2(w, 34.0), TextEdit::singleline(s).hint_text(hint).align(Align2::LEFT_CENTER)).changed()
+    ui.add_sized(vec2(w, 34.0), TextEdit::singleline(s).hint_text(plain(ui, hint)).align(Align2::LEFT_CENTER)).changed()
 }
 
 /// Igual, para un campo que puede no existir.
@@ -103,14 +103,14 @@ fn people(app: &mut App, ui: &mut Ui) -> bool {
         ui.set_width(ui.available_width());
         let full = ui.available_width();
         ui.horizontal(|ui| {
-            section(ui, "Personajes");
+            section(ui, tr("Personajes"));
             ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut t = g.title.clone().unwrap_or_default();
-                if field(ui, &mut t, 300.0, "Nombre del anime") {
+                if field(ui, &mut t, 300.0, tr("Nombre del anime")) {
                     g.title = Some(t);
                     changed = true;
                 }
-                ui.label(small("Anime"));
+                ui.say(small(tr("Anime")));
             });
         });
         ui.add_space(4.0);
@@ -118,7 +118,7 @@ fn people(app: &mut App, ui: &mut Ui) -> bool {
         let rest = full - gender - 34.0 - 8.0 * 5.0;
         let (name, alias, ja, note) = (rest * 0.21, rest * 0.22, rest * 0.16, rest * 0.41);
         if !g.characters.is_empty() {
-            heads(ui, &[("Nombre", name), ("Apodos, con comas", alias), ("Género", gender), ("En japonés (opcional)", ja), ("Cómo habla", note)]);
+            heads(ui, &[(tr("Nombre"), name), (tr("Apodos, con comas"), alias), (tr("Género"), gender), (tr("En japonés (opcional)"), ja), (tr("Cómo habla"), note)]);
         }
         let mut gone = None;
         for (k, c) in g.characters.iter_mut().enumerate() {
@@ -140,8 +140,8 @@ fn people(app: &mut App, ui: &mut Ui) -> bool {
                     ui.data_mut(|d| d.insert_temp(id, buf));
                     changed |= sex(ui, &mut c.gender, gender);
                     changed |= maybe(ui, &mut c.ja, ja, "古手梨花");
-                    changed |= maybe(ui, &mut c.note, note, "formal, dulce, tutea a todos…");
-                    if icon_btn(ui, Icon::Close, "Quitar personaje").clicked() {
+                    changed |= maybe(ui, &mut c.note, note, tr("formal, dulce, tutea a todos…"));
+                    if icon_btn(ui, Icon::Close, tr("Quitar personaje")).clicked() {
                         gone = Some(k);
                     }
                 });
@@ -151,7 +151,7 @@ fn people(app: &mut App, ui: &mut Ui) -> bool {
             g.characters.remove(k);
             changed = true;
         }
-        if btn(Kind::Ghost, "Agregar personaje").icon(Icon::Plus).show(ui).clicked() {
+        if btn(Kind::Ghost, tr("Agregar personaje")).icon(Icon::Plus).show(ui).clicked() {
             g.characters.push(Character { name: String::new(), aliases: Vec::new(), gender: None, note: None, ja: None });
             changed = true;
         }
@@ -165,7 +165,7 @@ fn sex(ui: &mut Ui, g: &mut Option<String>, w: f32) -> bool {
     let now = g.as_deref().and_then(Voice::from_gender);
     let mut changed = false;
     let (r, _) = ui.allocate_exact_size(vec2(w, 34.0), Sense::hover());
-    for (k, v, t, tip) in [(0.0, Voice::Female, "♀", "Mujer"), (1.0, Voice::Male, "♂", "Hombre")] {
+    for (k, v, t, tip) in [(0.0, Voice::Female, "♀", tr("Mujer")), (1.0, Voice::Male, "♂", tr("Hombre"))] {
         let b = Rect::from_min_size(r.min + vec2(k * (w / 2.0), 0.0), vec2(w / 2.0 - 3.0, 34.0));
         let resp = ui.interact(b, ui.scope_id().with(("sex", tip)), Sense::click());
         let on = now == Some(v);
@@ -177,7 +177,7 @@ fn sex(ui: &mut Ui, g: &mut Option<String>, w: f32) -> bool {
             ui.painter().rect(b, RADIUS, if hot { pal().hover } else { pal().raised }, Stroke::new(1.0, pal().line), StrokeKind::Inside);
         }
         ui.painter().text(b.center(), Align2::CENTER_CENTER, t, font(16.0), if on { pal().on_accent } else { MUTED });
-        if resp.on_hover_text(tip).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        if resp.tip(tip).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
             *g = (!on).then(|| v.word().to_string());
             changed = true;
         }
@@ -191,13 +191,13 @@ fn terms(app: &mut App, ui: &mut Ui) -> bool {
     let g = &mut app.gloss.g;
     panel_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
-        section(ui, "Palabras fijas");
-        ui.add(Label::new(small("Lugares, técnicas, organizaciones. Si una palabra debe quedarse igual en todos los idiomas, escribe lo mismo en las dos primeras columnas.")).wrap());
+        section(ui, tr("Palabras fijas"));
+        ui.para(small(tr("Lugares, técnicas, organizaciones. Si una palabra debe quedarse igual en todos los idiomas, escribe lo mismo en las dos primeras columnas.")));
         ui.add_space(4.0);
         let w = (ui.available_width() - 34.0 - 8.0 * 3.0) / 3.0;
-        let to = format!("En {}", lang.label);
+        let to = tf!("En {}", lang.label);
         if !g.terms.is_empty() {
-            heads(ui, &[("En inglés", w), (&to, w), ("En japonés (opcional)", w)]);
+            heads(ui, &[(tr("En inglés"), w), (&to, w), (tr("En japonés (opcional)"), w)]);
         }
         let mut gone = None;
         for (k, t) in g.terms.iter_mut().enumerate() {
@@ -208,11 +208,11 @@ fn terms(app: &mut App, ui: &mut Ui) -> bool {
                         changed |= field(ui, &mut t.es, w, "maldición");
                     } else {
                         // Vacío = que lo traduzca el modelo. Si es un nombre propio, se ve cuál.
-                        let hint = t.in_lang(lang).unwrap_or("lo decide el modelo").to_string();
+                        let hint = t.in_lang(lang).unwrap_or(tr("lo decide el modelo")).to_string();
                         changed |= extra(ui, t, lang.code, w, &hint);
                     }
                     changed |= extra(ui, t, "ja", w, "祟り");
-                    if icon_btn(ui, Icon::Close, "Quitar palabra").clicked() {
+                    if icon_btn(ui, Icon::Close, tr("Quitar palabra")).clicked() {
                         gone = Some(k);
                     }
                 });
@@ -222,7 +222,7 @@ fn terms(app: &mut App, ui: &mut Ui) -> bool {
             g.terms.remove(k);
             changed = true;
         }
-        if btn(Kind::Ghost, "Agregar palabra").icon(Icon::Plus).show(ui).clicked() {
+        if btn(Kind::Ghost, tr("Agregar palabra")).icon(Icon::Plus).show(ui).clicked() {
             g.terms.push(Term { en: String::new(), es: String::new(), more: Default::default() });
             changed = true;
         }

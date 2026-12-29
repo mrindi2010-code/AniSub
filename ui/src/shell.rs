@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use anisub_core::i18n::tr;
 use image::{imageops::FilterType, RgbaImage};
 
 /// Tamaños que Windows pide según dónde lo enseñe.
@@ -87,7 +88,7 @@ pub fn desktop_link(img: &RgbaImage, name: &str) -> Result<String, String> {
     #[cfg(not(windows))]
     {
         let _ = (img, name);
-        Err("Solo en Windows.".into())
+        Err(tr("Solo en Windows.").into())
     }
 }
 
@@ -118,6 +119,7 @@ fn same(a: &Path, b: &Path) -> bool {
 #[cfg(windows)]
 mod win {
     use super::*;
+    use anisub_core::tf;
     use std::sync::Mutex;
     use windows::core::{Interface, GUID, HSTRING, PCWSTR};
     use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
@@ -233,16 +235,16 @@ mod win {
     }
 
     pub fn create(img: &RgbaImage, name: &str) -> Result<String, String> {
-        let err = |e: &dyn std::fmt::Display| format!("No pude crear el acceso directo: {e}");
+        let err = |e: &dyn std::fmt::Display| tf!("No pude crear el acceso directo: {}", e);
         let exe = std::env::current_exe().map_err(|e| err(&e))?;
         let ico = keep(img).map_err(|e| err(&e))?;
         com(|| {
-            let desk = folder(&FOLDERID_Desktop).ok_or("No encuentro tu escritorio.")?;
+            let desk = folder(&FOLDERID_Desktop).ok_or(tr("No encuentro tu escritorio."))?;
             // Si ya hay uno a esta app, basta con cambiarle el icono.
             let mut all = Vec::new();
             links(&desk, 0, &mut all);
             if let Some(p) = all.iter().find(|p| repaint(p, &exe, &mut || Some(ico.clone())).unwrap_or(false)) {
-                return Ok(format!("El acceso directo «{}» ya tiene este icono.", p.file_stem().unwrap_or_default().to_string_lossy()));
+                return Ok(tf!("El acceso directo «{}» ya tiene este icono.", p.file_stem().unwrap_or_default().to_string_lossy()));
             }
             let clean: String = name.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c }).collect();
             let clean = if clean.trim().is_empty() { "AniSub" } else { clean.trim() };
@@ -255,14 +257,14 @@ mod win {
                     if let Some(d) = exe.parent() {
                         link.SetWorkingDirectory(&HSTRING::from(d.as_os_str()))?;
                     }
-                    link.SetDescription(&HSTRING::from("Traduce subtítulos de anime"))?;
+                    link.SetDescription(&HSTRING::from(tr("Traduce subtítulos de anime")))?;
                     link.SetIconLocation(&HSTRING::from(ico.as_os_str()), 0)?;
                     link.cast::<IPersistFile>()?.Save(&HSTRING::from(to.as_os_str()), true)
                 })
             };
             made.map_err(|e| err(&e))?;
             notify(&to);
-            Ok(format!("«{clean}» ya está en tu escritorio, y su icono cambiará con la plantilla."))
+            Ok(tf!("«{}» ya está en tu escritorio, y su icono cambiará con la plantilla.", clean))
         })
     }
 

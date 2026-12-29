@@ -17,7 +17,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     needs(app, ui);
     if let Some(e) = app.run_error.clone() {
-        if notice(ui, RED, Icon::Warn, &format!("{e} Lo ya traducido está guardado."), Some(("Entendido", true))) {
+        if notice(ui, RED, Icon::Warn, &tf!("{} Lo ya traducido está guardado.", e), Some((tr("Entendido"), true))) {
             app.run_error = None;
         }
         ui.add_space(8.0);
@@ -52,7 +52,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
 /// Los siete idiomas, cada uno con su nombre en su idioma.
 fn languages(app: &mut App, ui: &mut Ui) {
-    section(ui, "¿A qué idioma?");
+    section(ui, tr("¿A qué idioma?"));
     ui.add_space(2.0);
     let hello = [
         ("es-419", "¡Hola a todos!"), ("es-ES", "¡Hola a todos!"), ("pt-BR", "Olá, pessoal!"), ("fr", "Salut tout le monde !"),
@@ -78,16 +78,14 @@ fn languages(app: &mut App, ui: &mut Ui) {
                 } else {
                     p.rect(r, round, if hot { pal().raised } else { pal().surface }, Stroke::new(1.0, if hot { pal().accent_hot } else { pal().line }), StrokeKind::Inside);
                 }
-                let tag = p.layout_no_wrap(l.tag.to_uppercase(), bold(SMALL - 1.5), if on { pal().on_accent } else { pal().gold });
+                let tag = line(p, l.tag.to_uppercase(), bold(SMALL - 1.5), if on { pal().on_accent } else { pal().gold });
                 let tr = Rect::from_min_size(pos2(r.right() - tag.size().x - 20.0, r.top() + 10.0), vec2(tag.size().x + 12.0, 18.0));
                 p.rect(tr, CornerRadius::same(9), Color32::from_black_alpha(if on { 60 } else { 0 }), Stroke::new(1.0, if on { Color32::from_white_alpha(90) } else { pal().gold.gamma_multiply(0.5) }), StrokeKind::Inside);
                 p.galley(tr.center() - tag.size() / 2.0, tag, pal().gold);
                 let room = |y: f32, h: f32, cut: f32| Rect::from_min_max(pos2(r.left() + 14.0, r.top() + y), pos2(r.right() - cut, r.top() + y + h));
                 clipped(ui, room(9.0, 24.0, tr.width() + 18.0), l.label, bold(BODY + 0.5), if on { pal().on_accent } else { TEXT }, 1);
                 let hi = hello.iter().find(|h| h.0 == l.code).map_or("", |h| h.1);
-                let f = font(SMALL + 0.5);
-                let hi = if crate::bidi::needed(hi) { crate::bidi::lay(p, hi, &f, w, 1) } else { hi.to_string() };
-                clipped(ui, room(37.0, 20.0, 12.0), &hi, f, if on { pal().on_accent.gamma_multiply(0.85) } else { MUTED }, 1);
+                clipped(ui, room(37.0, 20.0, 12.0), hi, font(SMALL + 0.5), if on { pal().on_accent.gamma_multiply(0.85) } else { MUTED }, 1);
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     pick = Some(l.code);
                 }
@@ -101,7 +99,7 @@ fn languages(app: &mut App, ui: &mut Ui) {
 
 /// Lo que ayuda a traducir bien: glosario, voces y modelo.
 fn helpers(app: &mut App, ui: &mut Ui) {
-    section(ui, "Para que salga bien");
+    section(ui, tr("Para que salga bien"));
     ui.add_space(2.0);
     let mut go = None;
     panel_frame().show(ui, |ui| {
@@ -112,10 +110,10 @@ fn helpers(app: &mut App, ui: &mut Ui) {
             let c = Rect::from_center_size(pos2(r.left() + 18.0, r.center().y), Vec2::splat(36.0));
             ui.painter().circle_filled(c.center(), 18.0, pal().raised);
             icon(ui.painter(), c.shrink(9.0), i, pal().gold);
-            let text = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + 50.0, r.top() + y), pos2(r.right() - 110.0, r.top() + y + h));
+            let text = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + 50.0, r.top() + y), pos2(r.right() - 136.0, r.top() + y + h));
             clipped(ui, text(0.0, 19.0), name, bold(BODY), TEXT, 1);
             clipped(ui, text(19.0, 18.0), &what, font(SMALL + 0.5), color, 1);
-            let b = Rect::from_min_max(pos2(r.right() - 104.0, r.top()), r.max);
+            let b = Rect::from_min_max(pos2(r.right() - 130.0, r.top()), r.max);
             ui.scope_builder(egui::UiBuilder::new().max_rect(b).layout(Layout::right_to_left(Align::Center)), |ui| {
                 btn(Kind::Secondary, action).show(ui).clicked()
             })
@@ -124,27 +122,27 @@ fn helpers(app: &mut App, ui: &mut Ui) {
         let g = &app.gloss;
         let (what, color) = match &g.path {
             Some(_) => {
-                let t = g.g.title.clone().filter(|t| !t.is_empty()).unwrap_or("Sin título".into());
-                (format!("{t} · {}", plural(g.g.characters.len(), "personaje", "personajes")), MUTED)
+                let t = g.g.title.clone().filter(|t| !t.is_empty()).unwrap_or(tr("Sin título").into());
+                (format!("{t} · {}", tn!("{} personaje|{} personajes", g.g.characters.len())), MUTED)
             }
-            None => ("Sin glosario. Con uno, los nombres y el género salen mejor.".into(), pal().ember),
+            None => (tr("Sin glosario. Con uno, los nombres y el género salen mejor.").into(), pal().ember),
         };
-        if row(ui, Icon::Book, "Glosario", what, color, if g.path.is_some() { "Editar" } else { "Elegir" }) {
+        if row(ui, Icon::Book, tr("Glosario"), what, color, if g.path.is_some() { tr("Editar") } else { tr("Elegir") }) {
             go = Some(Step::Glossary);
         }
         let (what, color) = match app.model() {
             Some(m) => (format!("{} · {}", m.name, size(m.size)), MUTED),
-            None => ("Todavía no hay modelo".into(), pal().ember),
+            None => (tr("Todavía no hay modelo").into(), pal().ember),
         };
-        if row(ui, Icon::Gear, "Modelo", what, color, "Cambiar") {
+        if row(ui, Icon::Gear, tr("Modelo"), what, color, tr("Cambiar")) {
             go = Some(Step::Engine);
         }
         ui.separator();
         switch(
             ui,
             &mut app.set.voices,
-            "Reconocer las voces",
-            "Oye cada línea para saber si habla una mujer o un hombre, y así escribir \"cansada\" o \"cansado\". Si no está claro, te lo pregunta en Revisar.",
+            tr("Reconocer las voces"),
+            tr("Oye cada línea para saber si habla una mujer o un hombre, y así escribir \"cansada\" o \"cansado\". Si no está claro, te lo pregunta en Revisar."),
         );
     });
     if let Some(s) = go {
@@ -157,8 +155,8 @@ fn styles(app: &mut App, ui: &mut Ui) {
     let rows: Vec<_> = e.styles.iter().map(|s| (s.name.clone(), s.lines, s.translate)).collect();
     let mut change = None;
     ui.add_space(16.0);
-    section(ui, "Qué se traduce");
-    ui.label(small("Estilos del .ass. Las canciones quedan fuera salvo que las marques."));
+    section(ui, tr("Qué se traduce"));
+    ui.say(small(tr("Estilos del .ass. Las canciones quedan fuera salvo que las marques.")));
     ui.horizontal_wrapped(|ui| {
         for (name, n, mut on) in rows {
             if check(ui, &mut on, &format!("{name} ({n})")).changed() {
@@ -209,23 +207,23 @@ fn casting(app: &mut App, ui: &mut Ui) {
     let tl = rect.min + vec2(28.0, 24.0);
     p.text(tl, Align2::LEFT_TOP, format!("{:.0} %", r.fraction() * 100.0), display(52.0), TEXT);
     let doing = match (r.phase, &name) {
-        (_, None) | (Phase::Starting, _) => "Preparando…".to_string(),
-        (Phase::Listening, Some(n)) => format!("Escuchando {n}"),
-        (Phase::Voices, Some(n)) => format!("Reconociendo las voces de {n}"),
-        (Phase::Translating, Some(n)) => format!("Traduciendo {n}"),
+        (_, None) | (Phase::Starting, _) => tr("Preparando…").to_string(),
+        (Phase::Listening, Some(n)) => tf!("Escuchando {}", n),
+        (Phase::Voices, Some(n)) => tf!("Reconociendo las voces de {}", n),
+        (Phase::Translating, Some(n)) => tf!("Traduciendo {}", n),
     };
-    p.text(tl + vec2(2.0, 66.0), Align2::LEFT_TOP, doing, bold(HEAD), TEXT);
+    write(&p, tl + vec2(2.0, 66.0), Align2::LEFT_TOP, doing, bold(HEAD), TEXT);
     let left = match (r.phase, r.remaining()) {
-        (Phase::Listening, _) => "Escribo lo que oigo; luego lo traduzco".to_string(),
-        (_, None) if r.last.is_none() => "Cargando el modelo en memoria…".into(),
-        (_, None) => "Midiendo la velocidad…".into(),
+        (Phase::Listening, _) => tr("Escribo lo que oigo; luego lo traduzco").to_string(),
+        (_, None) if r.last.is_none() => tr("Cargando el modelo en memoria…").into(),
+        (_, None) => tr("Midiendo la velocidad…").into(),
         (_, Some(d)) => roughly(d),
     };
-    p.text(tl + vec2(2.0, 92.0), Align2::LEFT_TOP, left, font(BODY), pal().gold);
-    let tr = pos2(rect.right() - 28.0, rect.top() + 30.0);
-    p.text(tr, Align2::RIGHT_TOP, app.lang().label, bold(HEAD), TEXT);
+    write(&p, tl + vec2(2.0, 92.0), Align2::LEFT_TOP, left, font(BODY), pal().gold);
+    let corner = pos2(rect.right() - 28.0, rect.top() + 30.0);
+    write(&p, corner, Align2::RIGHT_TOP, app.lang().label, bold(HEAD), TEXT);
     if !r.queue.is_empty() {
-        p.text(tr + vec2(0.0, 26.0), Align2::RIGHT_TOP, format!("{} en espera", plural(r.queue.len(), "episodio", "episodios")), font(BODY), MUTED);
+        write(&p, corner + vec2(0.0, 26.0), Align2::RIGHT_TOP, tn!("{} episodio en espera|{} episodios en espera", r.queue.len()), font(BODY), MUTED);
     }
 
     // Lo que se acaba de traducir, como un subtítulo.
@@ -234,7 +232,11 @@ fn casting(app: &mut App, ui: &mut Ui) {
     paint_rect(&p, sub, 16.0, |_| Color32::from_black_alpha(150));
     p.rect_stroke(sub, CornerRadius::same(16), Stroke::new(1.0, Color32::from_white_alpha(22)), StrokeKind::Inside);
     let middle = |y: f32, text: String, f: egui::FontId, color: Color32, rows: usize| {
-        let text = if crate::bidi::needed(&text) { crate::bidi::lay(&p, &text, &f, w - 40.0, rows) } else { text };
+        if crate::bidi::needed(&text) {
+            let g = crate::bidi::lay(&p, &text, &f, color, w - 40.0, rows, Align::Center);
+            p.galley(pos2(sub.left() + 20.0, sub.top() + y), g, color);
+            return;
+        }
         let mut job = egui::text::LayoutJob::simple(text, f, color, w - 40.0);
         job.wrap.max_rows = rows;
         job.halign = Align::Center;
@@ -255,13 +257,13 @@ fn casting(app: &mut App, ui: &mut Ui) {
 pub fn actions(app: &mut App, ui: &mut Ui) {
     if let Some(r) = &app.run {
         let stopping = r.cancel.load(Ordering::Relaxed);
-        ui.label(muted(if stopping {
-            "Termino las líneas que están a medias y paro…".to_string()
+        ui.say(muted(if stopping {
+            tr("Termino las líneas que están a medias y paro…").to_string()
         } else {
-            "Puedes seguir usando la app. El avance se guarda solo.".into()
+            tr("Puedes seguir usando la app. El avance se guarda solo.").into()
         }));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if btn(Kind::Secondary, "Detener").icon(Icon::Stop).tall().enabled(!stopping).show(ui).clicked() {
+            if btn(Kind::Secondary, tr("Detener")).icon(Icon::Stop).tall().enabled(!stopping).show(ui).clicked() {
                 r.cancel.store(true, Ordering::Relaxed);
             }
         });
@@ -278,45 +280,45 @@ pub fn actions(app: &mut App, ui: &mut Ui) {
     let translated = app.eps.iter().any(|e| e.on && e.done() > 0);
     let redo = app.eps.iter().filter(|e| e.on && e.ready()).flat_map(|e| &e.items).filter(|i| i.target.is_some() && !i.edited).count();
     if app.confirm_redo && redo > 0 {
-        ui.label(RichText::new(format!("Se borran {} y se traducen otra vez. Lo que corregiste a mano se queda.", plural(redo, "línea", "líneas"))).color(pal().ember));
+        ui.say(RichText::new(tn!("Se borra {} línea y se traduce otra vez. Lo que corregiste a mano se queda.|Se borran {} líneas y se traducen otra vez. Lo que corregiste a mano se queda.", redo)).color(pal().ember));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if btn(Kind::Primary, "Traducir de nuevo").tall().enabled(model && ear).show(ui).clicked() {
+            if btn(Kind::Primary, tr("Traducir de nuevo")).tall().enabled(model && ear).show(ui).clicked() {
                 app.redo();
             }
-            if btn(Kind::Secondary, "Cancelar").tall().show(ui).clicked() {
+            if btn(Kind::Secondary, tr("Cancelar")).tall().show(ui).clicked() {
                 app.confirm_redo = false;
             }
         });
         return;
     }
-    ui.label(muted(if n == 0 {
-        if translated { "Todo lo marcado está traducido.".to_string() } else { "Marca al menos un episodio.".into() }
+    ui.say(muted(if n == 0 {
+        if translated { tr("Todo lo marcado está traducido.").to_string() } else { tr("Marca al menos un episodio.").into() }
     } else if !model {
-        "Falta un modelo para empezar.".into()
+        tr("Falta un modelo para empezar.").into()
     } else if !ear {
-        "Falta el reconocedor de voz para los que no traen subtítulos.".into()
+        tr("Falta el reconocedor de voz para los que no traen subtítulos.").into()
     } else {
         let mut parts = Vec::new();
         if lines > 0 {
-            parts.push(format!("{} por traducir", plural(lines, "línea", "líneas")));
+            parts.push(tn!("{} línea por traducir|{} líneas por traducir", lines));
         }
         if deaf > 0 {
-            parts.push(format!("{} de oído", plural(deaf, "episodio", "episodios")));
+            parts.push(tn!("{} episodio de oído|{} episodios de oído", deaf));
         }
-        format!("{}, al {}", parts.join(" y "), app.lang().target)
+        tf!("{}, al {}", join(&parts), tr(app.lang().target))
     }));
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         if n == 0 && translated {
-            if btn(Kind::Primary, "Revisar").icon(Icon::Right).tall().show(ui).clicked() {
+            if btn(Kind::Primary, tr("Revisar")).icon(Icon::Right).tall().show(ui).clicked() {
                 app.step = Step::Review;
             }
         } else {
-            let t = if n <= 1 { "Traducir".to_string() } else { format!("Traducir {n} episodios") };
+            let t = if n <= 1 { tr("Traducir").to_string() } else { tn!("Traducir {} episodio|Traducir {} episodios", n) };
             if btn(Kind::Primary, &t).icon(Icon::Spark).tall().enabled(n > 0 && model && ear).show(ui).clicked() {
                 app.start();
             }
         }
-        if redo > 0 && btn(Kind::Ghost, "Traducir de nuevo").tall().enabled(model).show(ui).clicked() {
+        if redo > 0 && btn(Kind::Ghost, tr("Traducir de nuevo")).tall().enabled(model).show(ui).clicked() {
             app.confirm_redo = true;
         }
     });

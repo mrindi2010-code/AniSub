@@ -114,3 +114,13 @@ pub fn tint_title() {
         }
     }
 }
+
+/// El idioma es uno para toda la app: las pruebas que lo miran o lo cambian van de una en una, y
+/// empiezan en español.
+#[cfg(test)]
+fn in_spanish() -> std::sync::MutexGuard<'static, ()> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    anisub_core::i18n::set("es");
+    turn
+}

@@ -3,6 +3,8 @@
 
 use eframe::egui::{Key, Slider};
 
+use anisub_core::i18n::mark;
+
 use super::*;
 use crate::art::{ground, Sheet};
 use crate::layers::{self, Env, Layer, Scene, What, SCENES};
@@ -42,8 +44,9 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, new: &mut Skin) {
 
     ui.horizontal_wrapped(|ui| {
         for (s, name) in SCENES {
+            let name = tr(name);
             let label = if new.scenes.contains_key(&s) { format!("{name} •") } else { name.to_string() };
-            if ui.selectable_label(scene == s, label).on_hover_text(if new.scenes.contains_key(&s) { "Colocada por ti" } else { "La app la coloca sola hasta que la toques" }).clicked() {
+            if ui.selectable_label(scene == s, plain(ui, label)).tip(if new.scenes.contains_key(&s) { tr("Colocada por ti") } else { tr("La app la coloca sola hasta que la toques") }).clicked() {
                 (app.skins.scene, app.skins.pick, app.skins.cropping) = (s, None, false);
             }
         }
@@ -61,12 +64,12 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, new: &mut Skin) {
             board(app, ui, new, scene, real, &mut layers, w);
             ui.horizontal_wrapped(|ui| {
                 add(app, ui, frame, scene, real, &mut layers);
-                if btn(Kind::Ghost, "Deshacer").icon(Icon::Refresh).enabled(app.skins.can_undo()).show(ui).clicked() {
+                if btn(Kind::Ghost, tr("Deshacer")).icon(Icon::Refresh).enabled(app.skins.can_undo()).show(ui).clicked() {
                     app.undo(ui.ctx());
                     *new = app.skins.now.clone();
                     reset = true;
                 }
-                if new.scenes.contains_key(&scene) && btn(Kind::Ghost, "Colocar sola").show(ui).on_hover_text("Olvida lo que cambiaste en esta escena").clicked() {
+                if new.scenes.contains_key(&scene) && btn(Kind::Ghost, tr("Colocar sola")).show(ui).tip(tr("Olvida lo que cambiaste en esta escena")).clicked() {
                     new.scenes.remove(&scene);
                     (app.skins.pick, app.skins.cropping) = (None, false);
                     reset = true;
@@ -92,10 +95,11 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, new: &mut Skin) {
 /// Botones para añadir capas.
 fn add(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, scene: Scene, real: Vec2, layers: &mut Vec<Layer>) {
     let mut put = None;
-    ui.menu_button("Agregar imagen", |ui| {
+    let label = plain(ui, tr("Agregar imagen"));
+    ui.menu_button(label, |ui| {
         ui.set_min_width(190.0);
         for q in &app.art.pics {
-            if ui.button(name_of(&q.name)).clicked() {
+            if ui.button(plain(ui, name_of(&q.name))).clicked() {
                 let l = Layer::new(What::Picture(q.name.clone()));
                 // A la derecha del centro: a la izquierda va el texto.
                 put = Some(match scene {
@@ -106,20 +110,20 @@ fn add(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, scene: Scene, real: Ve
                 ui.close();
             }
         }
-        if ui.button("Otra, de un archivo…").clicked() {
+        if ui.button(plain(ui, tr("Otra, de un archivo…"))).clicked() {
             app.bus.pick_art(dialog(frame));
             ui.close();
         }
     });
     let has = |w: &What| layers.iter().any(|l| l.what == *w);
-    let extra: &[(What, &str)] = match scene {
-        Scene::Cover | Scene::Run => &[(What::Circle, "Círculo"), (What::Shade, "Penumbra")],
-        Scene::Header => &[(What::Circle, "Círculo"), (What::Shade, "Penumbra"), (What::Frame, "Fotograma")],
-        Scene::Side => &[(What::Circle, "Círculo")],
+    let extra: &[(What, &'static str)] = match scene {
+        Scene::Cover | Scene::Run => &[(What::Circle, mark("Círculo")), (What::Shade, mark("Penumbra"))],
+        Scene::Header => &[(What::Circle, mark("Círculo")), (What::Shade, mark("Penumbra")), (What::Frame, mark("Fotograma"))],
+        Scene::Side => &[(What::Circle, mark("Círculo"))],
         Scene::Icon => &[],
     };
     for (what, name) in extra {
-        if !has(what) && btn(Kind::Ghost, name).icon(Icon::Plus).show(ui).clicked() {
+        if !has(what) && btn(Kind::Ghost, tr(name)).icon(Icon::Plus).show(ui).clicked() {
             put = Some(Layer::new(what.clone()));
         }
     }
@@ -141,7 +145,7 @@ fn board(app: &mut App, ui: &mut Ui, new: &Skin, scene: Scene, real: Vec2, layer
     let r = Rect::from_center_size(area.center(), vec2(h * ratio, h));
     let k = h / real.y;
     let resp = ui.interact(r, ui.scope_id().with("lienzo"), Sense::click_and_drag());
-    resp.widget_info(|| WidgetInfo::labeled(egui::Role::Image, true, "Lienzo"));
+    resp.widget_info(|| WidgetInfo::labeled(egui::Role::Image, true, tr("Lienzo")));
     let p = ui.painter().with_clip_rect(r.expand(9.0).intersect(ui.clip_rect()));
     let radius = if scene == Scene::Icon { r.width() * layers::ROUND } else { 22.0 * k.min(1.0) };
 
@@ -329,8 +333,8 @@ fn crop(app: &mut App, ui: &mut Ui, p: &egui::Painter, r: Rect, resp: &egui::Res
 
 /// Lista de capas y ajustes de la elegida.
 fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, layers: &mut Vec<Layer>) {
-    ui.label(RichText::new("Capas").font(bold(BODY)));
-    ui.label(small("La de arriba tapa a las de abajo."));
+    ui.say(RichText::new(tr("Capas")).font(bold(BODY)));
+    ui.say(small(tr("La de arriba tapa a las de abajo.")));
     ui.spacing_mut().item_spacing.y = 4.0;
     let n = layers.len();
     let (mut swap, mut gone) = (None, None);
@@ -339,12 +343,12 @@ fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, l
         let on = app.skins.pick == Some(k);
         let l = &mut layers[k];
         let name = match &l.what {
-            What::Circle => "Círculo".to_string(),
-            What::Shade => "Penumbra del texto".into(),
-            What::Frame => "Fotograma".into(),
+            What::Circle => tr("Círculo").to_string(),
+            What::Shade => tr("Penumbra del texto").into(),
+            What::Frame => tr("Fotograma").into(),
             What::Picture(n) => name_of(n).into(),
         };
-        resp.widget_info(|| WidgetInfo::selected(egui::Role::RadioButton, true, on, format!("Capa {name}")));
+        resp.widget_info(|| WidgetInfo::selected(egui::Role::RadioButton, true, on, tf!("Capa {}", name)));
         let p = ui.painter().clone();
         p.rect(r, CornerRadius::same(10), if on { pal().accent_dim } else if resp.hovered() { pal().hover } else { pal().bg }, Stroke::new(1.0, if on { pal().gold } else { pal().line }), StrokeKind::Inside);
         let mini = Rect::from_min_size(r.min + vec2(36.0, 5.0), Vec2::splat(28.0));
@@ -356,29 +360,29 @@ fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, l
         let color = if l.hidden { MUTED.gamma_multiply(0.6) } else { TEXT };
         clipped(ui, Rect::from_min_max(pos2(mini.right() + 10.0, r.top()), pos2(r.right() - 94.0, r.bottom())), &name, font(13.5), color, 1);
         let mut tools = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(r.min + vec2(3.0, 4.0), vec2(30.0, 30.0))));
-        if icon_btn(&mut tools, if l.hidden { Icon::EyeOff } else { Icon::Eye }, &format!("{} «{name}»", if l.hidden { "Mostrar" } else { "Ocultar" })).clicked() {
+        if icon_btn(&mut tools, if l.hidden { Icon::EyeOff } else { Icon::Eye }, &if l.hidden { tf!("Mostrar «{}»", name) } else { tf!("Ocultar «{}»", name) }).clicked() {
             l.hidden = !l.hidden;
         }
         let mut tools = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(r.right() - 92.0, r.top() + 4.0), r.max)).layout(Layout::left_to_right(Align::Min)));
         tools.spacing_mut().item_spacing.x = 0.0;
-        if k + 1 < n && icon_btn(&mut tools, Icon::Up, &format!("Subir «{name}»")).clicked() {
+        if k + 1 < n && icon_btn(&mut tools, Icon::Up, &tf!("Subir «{}»", name)).clicked() {
             swap = Some((k, k + 1));
         } else if k + 1 == n {
             tools.add_space(30.0);
         }
-        if k > 0 && icon_btn(&mut tools, Icon::Down, &format!("Bajar «{name}»")).clicked() {
+        if k > 0 && icon_btn(&mut tools, Icon::Down, &tf!("Bajar «{}»", name)).clicked() {
             swap = Some((k, k - 1));
         } else if k == 0 {
             tools.add_space(30.0);
         }
-        if icon_btn(&mut tools, Icon::Close, &format!("Quitar «{name}»")).clicked() {
+        if icon_btn(&mut tools, Icon::Close, &tf!("Quitar «{}»", name)).clicked() {
             gone = Some(k);
         } else if resp.clicked() {
             (app.skins.pick, app.skins.cropping) = (Some(k), false);
         }
     }
     if n == 0 {
-        ui.label(muted(if scene == Scene::Icon { "Sin imagen: se ve el emblema de la plantilla." } else { "Sin capas: solo se ve el fondo." }));
+        ui.say(muted(if scene == Scene::Icon { tr("Sin imagen: se ve el emblema de la plantilla.") } else { tr("Sin capas: solo se ve el fondo.") }));
     }
     if let Some((a, b)) = swap {
         layers.swap(a, b);
@@ -390,14 +394,15 @@ fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, l
     }
     ui.add_space(6.0);
     let Some(k) = app.skins.pick.filter(|k| *k < layers.len()) else {
-        ui.add(egui::Label::new(small("Haz clic en algo del lienzo para moverlo. Tira de una esquina para cambiar su tamaño.")).wrap());
+        ui.para(small(tr("Haz clic en algo del lienzo para moverlo. Tira de una esquina para cambiar su tamaño.")));
         return;
     };
     let board = Rect::from_min_size(pos2(0.0, 0.0), real);
     let l = &mut layers[k];
     let slide = |ui: &mut Ui, name: &str, v: &mut f32, most: f32, log: bool| {
         ui.horizontal(|ui| {
-            ui.add_sized(vec2(96.0, 22.0), egui::Label::new(font_text(name)).halign(Align::LEFT));
+            let (r, _) = ui.allocate_exact_size(vec2(104.0, 22.0), Sense::hover());
+            clipped(ui, r, name, font(13.5), MUTED, 1);
             ui.spacing_mut().slider_width = (ui.available_width() - 66.0).max(60.0);
             let mut pct = *v * 100.0;
             if ui.add(Slider::new(&mut pct, if log { 5.0 } else { 0.0 }..=most).logarithmic(log).suffix(" %").max_decimals(0)).changed() {
@@ -406,30 +411,30 @@ fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, l
         });
     };
     if l.movable() {
-        slide(ui, "Tamaño", &mut l.size, 400.0, true);
+        slide(ui, tr("Tamaño"), &mut l.size, 400.0, true);
     }
-    slide(ui, if l.what == What::Shade { "Fuerza" } else { "Opacidad" }, &mut l.alpha, 100.0, false);
+    slide(ui, if l.what == What::Shade { tr("Fuerza") } else { tr("Opacidad") }, &mut l.alpha, 100.0, false);
     let Some(name) = l.picture().map(str::to_string) else { return };
-    slide(ui, "Fundir bordes", &mut l.soft, 100.0, false);
+    slide(ui, tr("Fundir bordes"), &mut l.soft, 100.0, false);
     ui.horizontal_wrapped(|ui| {
-        let text = if app.skins.cropping { "Listo" } else { "Recortar" };
+        let text = if app.skins.cropping { tr("Listo") } else { tr("Recortar") };
         if btn(if app.skins.cropping { Kind::Primary } else { Kind::Secondary }, text).show(ui).clicked() {
             app.skins.cropping = !app.skins.cropping;
         }
-        if l.crop != [0.0, 0.0, 1.0, 1.0] && btn(Kind::Ghost, "Entera").show(ui).on_hover_text("Quita el recorte").clicked() {
+        if l.crop != [0.0, 0.0, 1.0, 1.0] && btn(Kind::Ghost, tr("Entera")).show(ui).tip(tr("Quita el recorte")).clicked() {
             l.recrop(board, &app.art, [0.0, 0.0, 1.0, 1.0]);
         }
-        if btn(Kind::Ghost, "Llenar").show(ui).on_hover_text("Que ocupe toda la escena").clicked() {
+        if btn(Kind::Ghost, tr("Llenar")).show(ui).tip(tr("Que ocupe toda la escena")).clicked() {
             if let Some(q) = app.art.named(&name) {
                 *l = Layer { crop: layers::fill(q.tex.aspect_ratio(), real.x / real.y), size: 1.0, y: 0.5, x: 0.0, side: Default::default(), round: false, ..l.clone() };
             }
         }
     });
     ui.horizontal_wrapped(|ui| {
-        check(ui, &mut l.round, "Redonda");
-        check(ui, &mut l.flip, "Voltear");
+        check(ui, &mut l.round, tr("Redonda"));
+        check(ui, &mut l.flip, tr("Voltear"));
         let mut clear = new.clear.contains(&name);
-        if check(ui, &mut clear, "Sin fondo").on_hover_text("Quita un fondo liso, como el blanco de muchos dibujos").changed() {
+        if check(ui, &mut clear, tr("Sin fondo")).tip(tr("Quita un fondo liso, como el blanco de muchos dibujos")).changed() {
             if clear {
                 new.clear.push(name.clone());
             } else {
@@ -439,10 +444,6 @@ fn panel(app: &mut App, ui: &mut Ui, new: &mut Skin, scene: Scene, real: Vec2, l
             l.crop = [0.0, 0.0, 1.0, 1.0];
         }
     });
-}
-
-fn font_text(t: &str) -> RichText {
-    RichText::new(t).size(13.5).color(MUTED)
 }
 
 /// Lo que la app escribe encima de cada escena, para componer sabiendo dónde cae.
@@ -455,7 +456,7 @@ fn sample(app: &App, p: &egui::Painter, r: Rect, k: f32, scene: Scene, new: &Ski
         } else {
             p.rect(b, CornerRadius::same((20.0 * k) as u8), pal().raised.gamma_multiply(0.9), Stroke::new(1.0, pal().line), StrokeKind::Inside);
         }
-        p.text(b.center(), egui::Align2::CENTER_CENTER, text, bold(14.0 * k), if main { pal().on_accent } else { TEXT });
+        write(p, b.center(), egui::Align2::CENTER_CENTER, text, bold(14.0 * k), if main { pal().on_accent } else { TEXT });
     };
     let h = r.height() / k;
     match scene {
@@ -466,21 +467,21 @@ fn sample(app: &App, p: &egui::Painter, r: Rect, k: f32, scene: Scene, new: &Ski
                 let b = Rect::from_min_size(at(44.0, y + 6.0 + i as f32 * 21.0), vec2(r.width() * w, 6.0 * k));
                 p.rect_filled(b, 3, TEXT.gamma_multiply(0.32));
             }
-            pill(44.0, y + 82.0, 144.0, "Elegir archivos", true);
+            pill(44.0, y + 82.0, 144.0, tr("Elegir archivos"), true);
         }
         Scene::Header => {
             let name = app.series_name();
-            p.text(at(28.0, 54.0), egui::Align2::LEFT_CENTER, if name.is_empty() { "Tu serie" } else { &name }, display(HERO * k), TEXT);
-            p.text(at(28.0, 98.0), egui::Align2::LEFT_CENTER, "24 episodios", font(BODY * k), MUTED);
-            pill(28.0, 172.0, 104.0, "Agregar", false);
+            write(p, at(28.0, 54.0), egui::Align2::LEFT_CENTER, if name.is_empty() { tr("Tu serie") } else { &name }, display(HERO * k), TEXT);
+            write(p, at(28.0, 98.0), egui::Align2::LEFT_CENTER, tn!("{} episodio|{} episodios", 24), font(BODY * k), MUTED);
+            pill(28.0, 172.0, 104.0, tr("Agregar"), false);
         }
         Scene::Run => {
             p.text(at(28.0, 24.0), egui::Align2::LEFT_TOP, "42 %", display(52.0 * k), TEXT);
-            p.text(at(30.0, 90.0), egui::Align2::LEFT_TOP, "Traduciendo…", bold(HEAD * k), TEXT);
+            write(p, at(30.0, 90.0), egui::Align2::LEFT_TOP, tr("Traduciendo…"), bold(HEAD * k), TEXT);
             let w = (r.width() / k - 80.0).min(860.0);
             let b = Rect::from_min_size(pos2(r.center().x - w * k / 2.0, r.top() + (h - 150.0) * k), vec2(w, 106.0) * k);
             p.rect(b, CornerRadius::same((16.0 * k) as u8), Color32::from_black_alpha(150), Stroke::new(1.0, Color32::from_white_alpha(22)), StrokeKind::Inside);
-            p.text(b.center(), egui::Align2::CENTER_CENTER, "Aquí sale lo que se va traduciendo", bold(18.0 * k), TEXT);
+            write(p, b.center(), egui::Align2::CENTER_CENTER, tr("Aquí sale lo que se va traduciendo"), bold(18.0 * k), TEXT);
             mana(p, Rect::from_min_max(at(28.0, h - 28.0), pos2(r.right() - 28.0 * k, r.top() + (h - 20.0) * k)), Some(0.42), 0.0);
         }
         _ => {}

@@ -44,13 +44,17 @@ impl Hands {
         events.insert(0, Event::ModifiersChanged(modifiers));
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1180.0, self.tall))),
+            // Lo que admite cualquier gráfica; sin decirlo, egui supone 2048 y el cielo mide 2200.
+            max_texture_side: Some(8192),
             events,
             dropped_files: dropped.into_iter().map(|p| std::sync::Arc::new(Dropped(p)) as egui::DroppedFileHandle).collect(),
             ..Default::default()
         };
         let Hands { app, ctx, frame, .. } = self;
         app.tick(ctx);
-        let out = ctx.run_ui(input, |ui| crate::views::draw(app, ui, frame));
+        let mut out = ctx.run_ui(input, |ui| crate::views::draw(app, ui, frame));
+        // Aquí no hay gráfica que las reciba, y egui avisa si se tiran sin más.
+        out.textures_delta.clear();
         if let Some(t) = out.platform_output.accesskit_update {
             self.seen = t
                 .nodes
@@ -198,14 +202,54 @@ fn editar_capas(h: &mut Hands) {
     assert!(cover(h).is_empty());
 }
 
+/// El globo cambia toda la interfaz al momento, sin tocar el idioma de los subtítulos.
+fn cambiar_de_idioma(h: &mut Hands) {
+    use anisub_core::i18n::SPEECHES;
+    h.app.set_lang("es-419");
+    let screens = [Step::Episodes, Step::Translate, Step::Review, Step::Export, Step::Glossary, Step::Style, Step::Engine];
+    let labels = |h: &mut Hands| {
+        let mut all = std::collections::BTreeSet::new();
+        for s in screens {
+            h.app.step = s;
+            h.rest();
+            all.extend(h.seen.iter().map(|(n, _)| n.clone()));
+        }
+        all
+    };
+    let spanish = labels(h);
+    let mut globe = "Idioma de la app: Español".to_string();
+    for s in SPEECHES.iter().filter(|s| s.code != "es") {
+        h.click(&globe, Modifiers::NONE);
+        h.click(s.label, Modifiers::NONE);
+        assert_eq!((h.app.set.speech.as_str(), h.app.set.lang.as_str()), (s.code, "es-419"));
+        let now = labels(h);
+        // Portugués, francés e italiano comparten palabras con el español; en los demás solo pueden
+        // quedarse igual los nombres de los idiomas y el texto de los subtítulos.
+        if ["en", "de", "ar"].contains(&s.code) {
+            let odd = |t: &&String| t.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ', '¿', '¡']) || t.split(' ').count() > 3;
+            let known = |t: &&String| ["Español", "Português", "Français", "Estaba cansad", "I was tired"].iter().any(|k| t.starts_with(k));
+            let left: Vec<_> = now.intersection(&spanish).filter(odd).filter(|t| !known(t)).collect();
+            assert!(left.is_empty(), "{}: sin traducir {left:?}", s.code);
+        }
+        assert!(now.intersection(&spanish).count() * 2 < spanish.len(), "{}: casi todo sigue igual", s.code);
+        globe = h.seen.iter().find(|(n, _)| n.ends_with(&format!(": {}", s.label))).unwrap().0.clone();
+    }
+    h.app.speak("es");
+    assert_eq!(labels(h), spanish);
+}
+
 #[test]
 fn soltar_revisar_y_corregir() {
+    let _turn = crate::in_spanish();
     let dir = std::env::temp_dir().join(format!("anisub_manos_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let srt = dir.join("Prueba 01.srt");
     let text: String = (0..6).map(|k| format!("{}\n00:00:{:02},000 --> 00:00:{:02},000\nI was tired of line {k}.\n\n", k + 1, k * 3, k * 3 + 2)).collect();
     std::fs::write(&srt, text).unwrap();
     let mut h = Hands::new(&dir);
+    // La primera vez se abre en el idioma del sistema, y queda apuntado.
+    assert_eq!(h.app.set.speech, anisub_core::i18n::of_system().code);
+    h.app.speak("es");
     h.rest();
 
     // Soltar un archivo en la ventana lo agrega.
@@ -269,6 +313,7 @@ fn soltar_revisar_y_corregir() {
         }
     };
     draw(&mut h);
+    cambiar_de_idioma(&mut h);
     let photo = dir.join("b foto.png");
     let figure = dir.join("a figura.png");
     image::RgbaImage::from_pixel(60, 90, image::Rgba([200, 30, 40, 255])).save(&photo).unwrap();

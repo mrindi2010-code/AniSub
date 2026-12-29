@@ -7,6 +7,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::ass::{format_color, AssFile, Line, StyleEdit};
+use crate::i18n::tr;
 use crate::lang::Voice;
 use crate::srt::{self, Cue};
 use crate::translate::TranslateScope;
@@ -31,14 +32,14 @@ pub enum Issue {
 impl Issue {
     pub fn label(self) -> &'static str {
         match self {
-            Issue::Failed => "El modelo no la pudo traducir",
-            Issue::Untranslated => "Sigue sin traducir",
-            Issue::Foreign => "Tiene letras de otro idioma",
-            Issue::Omission => "Puede faltar una frase",
-            Issue::Addition => "Dice más que el original",
-            Issue::Gender => "¿Habla una mujer o un hombre?",
-            Issue::Name => "Cambió un nombre",
-            Issue::Format => "Formato recolocado",
+            Issue::Failed => tr("El modelo no la pudo traducir"),
+            Issue::Untranslated => tr("Sigue sin traducir"),
+            Issue::Foreign => tr("Tiene letras de otro idioma"),
+            Issue::Omission => tr("Puede faltar una frase"),
+            Issue::Addition => tr("Dice más que el original"),
+            Issue::Gender => tr("¿Habla una mujer o un hombre?"),
+            Issue::Name => tr("Cambió un nombre"),
+            Issue::Format => tr("Formato recolocado"),
         }
     }
 }
@@ -113,7 +114,7 @@ pub fn decode(bytes: &[u8]) -> String {
 
 impl Document {
     pub fn load(path: &Path) -> Result<Document> {
-        let bytes = std::fs::read(path).with_context(|| format!("no pude leer {}", path.display()))?;
+        let bytes = std::fs::read(path).with_context(|| crate::tf!("no pude leer {}", path.display()))?;
         Ok(Document::parse(&path.to_string_lossy(), &decode(&bytes)))
     }
 

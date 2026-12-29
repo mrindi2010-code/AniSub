@@ -4,6 +4,7 @@
 //! Las medidas van en altos del panel y desde su lado más cercano, para que la composición se
 //! mantenga al cambiar el tamaño de la ventana.
 
+use anisub_core::i18n::mark;
 use eframe::egui::{pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, TextureHandle, Vec2};
 use serde::{Deserialize, Serialize};
 
@@ -27,7 +28,7 @@ pub enum Scene {
 }
 
 pub const SCENES: [(Scene, &str); 5] =
-    [(Scene::Cover, "Portada"), (Scene::Header, "Episodios"), (Scene::Side, "Traducir"), (Scene::Run, "Mientras traduce"), (Scene::Icon, "Icono")];
+    [(Scene::Cover, mark("Portada")), (Scene::Header, mark("Episodios")), (Scene::Side, mark("Traducir")), (Scene::Run, mark("Mientras traduce")), (Scene::Icon, mark("Icono"))];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -3,6 +3,7 @@
 
 use std::f32::consts::TAU;
 
+use anisub_core::i18n::mark;
 use eframe::egui::{vec2, Color32, Painter, Pos2, Shape, Stroke, Vec2};
 use serde::{Deserialize, Serialize};
 
@@ -25,15 +26,15 @@ pub enum Circle {
 }
 
 pub const ALL: [(Circle, &str); 9] = [
-    (Circle::Star, "Estrella y runas"),
-    (Circle::Flower, "Flor arcana"),
-    (Circle::Aura, "Rayos de energía"),
-    (Circle::Swirl, "Espiral de viento"),
-    (Circle::Flame, "Sol de fuego"),
-    (Circle::Petals, "Flor de cerezo"),
-    (Circle::Moon, "Luna y estrellas"),
-    (Circle::Vine, "Enredadera"),
-    (Circle::None, "Sin círculo"),
+    (Circle::Star, mark("Estrella y runas")),
+    (Circle::Flower, mark("Flor arcana")),
+    (Circle::Aura, mark("Rayos de energía")),
+    (Circle::Swirl, mark("Espiral de viento")),
+    (Circle::Flame, mark("Sol de fuego")),
+    (Circle::Petals, mark("Flor de cerezo")),
+    (Circle::Moon, mark("Luna y estrellas")),
+    (Circle::Vine, mark("Enredadera")),
+    (Circle::None, mark("Sin círculo")),
 ];
 
 struct Pen<'a> {

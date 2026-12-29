@@ -5,7 +5,9 @@
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+use anisub_core::i18n::{everywhere, mark, tr};
 use anisub_core::media::data_dir;
+use anisub_core::tf;
 use serde::{Deserialize, Serialize};
 
 use std::collections::{BTreeMap, HashMap};
@@ -75,11 +77,11 @@ pub const ICON_SIZE: f32 = 42.0;
 impl Default for Skin {
     fn default() -> Self {
         Skin {
-            name: "Mi plantilla".into(),
+            name: tr("Mi plantilla").into(),
             colors: EXPLOSION,
             sky: Sky::Dusk,
             circle: Circle::Star,
-            motto: ["Tu anime,".into(), "en tu idioma".into()],
+            motto: FACTORY[0].motto.map(|m| tr(m).into()),
             pictures: Vec::new(),
             clear: Vec::new(),
             title: "AniSub".into(),
@@ -124,14 +126,14 @@ struct Made {
 
 /// No se tocan: al cambiar una se crea la copia del usuario.
 const FACTORY: [Made; 8] = [
-    Made { id: "fabrica/explosion", name: "Explosión", suits: "Megumin", colors: EXPLOSION, circle: Circle::Star, sky: Sky::Dusk, motto: ["Tu anime,", "en tu idioma"] },
-    Made { id: "fabrica/grimorio", name: "Grimorio", suits: "Frieren", colors: [[0x3A, 0x86, 0xDB], [0xBF, 0xE3, 0xF5], [0x0D, 0x12, 0x1B]], circle: Circle::Flower, sky: Sky::Valley, motto: ["Un hechizo", "para entenderlo"] },
-    Made { id: "fabrica/aura", name: "Aura", suits: "Goku", colors: [[0xF2, 0x9B, 0x14], [0xFF, 0xE4, 0x7A], [0x16, 0x11, 0x0B]], circle: Circle::Aura, sky: Sky::Clouds, motto: ["Traduce", "al máximo"] },
-    Made { id: "fabrica/torbellino", name: "Torbellino", suits: "Naruto", colors: [[0xEE, 0x62, 0x1F], [0x7C, 0xC0, 0xF5], [0x0F, 0x12, 0x1A]], circle: Circle::Swirl, sky: Sky::Clouds, motto: ["No me rindo", "ni con el japonés"] },
-    Made { id: "fabrica/llamarada", name: "Llamarada", suits: "Flare", colors: [[0xE2, 0x3F, 0x86], [0xFF, 0xB2, 0x6B], [0x17, 0x0E, 0x14]], circle: Circle::Flame, sky: Sky::Dusk, motto: ["Tu anime,", "con fuego"] },
-    Made { id: "fabrica/sakura", name: "Sakura", suits: "", colors: [[0xE5, 0x6F, 0x9E], [0xFF, 0xD3, 0xDF], [0x18, 0x11, 0x17]], circle: Circle::Petals, sky: Sky::Branches, motto: ["Tu anime,", "en flor"] },
-    Made { id: "fabrica/medianoche", name: "Medianoche", suits: "", colors: [[0x86, 0x5C, 0xEB], [0xF0, 0xCF, 0x9A], [0x11, 0x0F, 0x1C]], circle: Circle::Moon, sky: Sky::Valley, motto: ["Un episodio más", "y a dormir"] },
-    Made { id: "fabrica/bosque", name: "Bosque", suits: "", colors: [[0x35, 0x9A, 0x58], [0xE3, 0xDC, 0x7C], [0x0D, 0x14, 0x10]], circle: Circle::Vine, sky: Sky::Forest, motto: ["Tu anime,", "en calma"] },
+    Made { id: "fabrica/explosion", name: mark("Explosión"), suits: "Megumin", colors: EXPLOSION, circle: Circle::Star, sky: Sky::Dusk, motto: [mark("Tu anime,"), mark("en tu idioma")] },
+    Made { id: "fabrica/grimorio", name: mark("Grimorio"), suits: "Frieren", colors: [[0x3A, 0x86, 0xDB], [0xBF, 0xE3, 0xF5], [0x0D, 0x12, 0x1B]], circle: Circle::Flower, sky: Sky::Valley, motto: [mark("Un hechizo"), mark("para entenderlo")] },
+    Made { id: "fabrica/aura", name: mark("Aura"), suits: "Goku", colors: [[0xF2, 0x9B, 0x14], [0xFF, 0xE4, 0x7A], [0x16, 0x11, 0x0B]], circle: Circle::Aura, sky: Sky::Clouds, motto: [mark("Traduce"), mark("al máximo")] },
+    Made { id: "fabrica/torbellino", name: mark("Torbellino"), suits: "Naruto", colors: [[0xEE, 0x62, 0x1F], [0x7C, 0xC0, 0xF5], [0x0F, 0x12, 0x1A]], circle: Circle::Swirl, sky: Sky::Clouds, motto: [mark("No me rindo"), mark("ni con el japonés")] },
+    Made { id: "fabrica/llamarada", name: mark("Llamarada"), suits: "Flare", colors: [[0xE2, 0x3F, 0x86], [0xFF, 0xB2, 0x6B], [0x17, 0x0E, 0x14]], circle: Circle::Flame, sky: Sky::Dusk, motto: [mark("Tu anime,"), mark("con fuego")] },
+    Made { id: "fabrica/sakura", name: mark("Sakura"), suits: "", colors: [[0xE5, 0x6F, 0x9E], [0xFF, 0xD3, 0xDF], [0x18, 0x11, 0x17]], circle: Circle::Petals, sky: Sky::Branches, motto: [mark("Tu anime,"), mark("en flor")] },
+    Made { id: "fabrica/medianoche", name: mark("Medianoche"), suits: "", colors: [[0x86, 0x5C, 0xEB], [0xF0, 0xCF, 0x9A], [0x11, 0x0F, 0x1C]], circle: Circle::Moon, sky: Sky::Valley, motto: [mark("Un episodio más"), mark("y a dormir")] },
+    Made { id: "fabrica/bosque", name: mark("Bosque"), suits: "", colors: [[0x35, 0x9A, 0x58], [0xE3, 0xDC, 0x7C], [0x0D, 0x14, 0x10]], circle: Circle::Vine, sky: Sky::Forest, motto: [mark("Tu anime,"), mark("en calma")] },
 ];
 
 pub const FIRST: &str = FACTORY[0].id;
@@ -140,10 +142,17 @@ pub fn factory() -> Vec<(String, Skin)> {
     FACTORY
         .iter()
         .map(|m| {
-            let s = Skin { name: m.name.into(), colors: m.colors, circle: m.circle, sky: m.sky.clone(), motto: m.motto.map(String::from), ..Default::default() };
+            let s = Skin { name: tr(m.name).into(), colors: m.colors, circle: m.circle, sky: m.sky.clone(), motto: m.motto.map(|l| tr(l).into()), ..Default::default() };
             (m.id.to_string(), s)
         })
         .collect()
+}
+
+/// Si la frase es una de las de fábrica, esa misma en el idioma de la app. La que haya escrito el
+/// usuario se queda como está.
+fn motto_here(now: &[String; 2]) -> Option<[String; 2]> {
+    let same = |m: &&Made| everywhere(m.motto[0]).zip(everywhere(m.motto[1])).any(|(a, b)| now[0] == a && now[1] == b);
+    FACTORY.iter().find(same).map(|m| m.motto.map(|l| tr(l).into()))
 }
 
 /// Personaje con el que va bien una de fábrica.
@@ -189,7 +198,7 @@ fn parse(text: &str) -> Option<Skin> {
     }
     s.name = s.name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
     if s.name.is_empty() {
-        s.name = "Sin nombre".into();
+        s.name = tr("Sin nombre").into();
     }
     let short = |m: &str, n: usize| -> String { m.chars().filter(|c| !c.is_control()).take(n).collect() };
     s.motto = s.motto.map(|m| short(&m, 24));
@@ -211,7 +220,7 @@ fn loose(name: &str) -> bool {
 
 pub fn save(id: &str, s: &Skin) -> Result<(), String> {
     let text = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
-    anisub_core::export::write(&dir(id).join(CARD), &text).map_err(|e| format!("No pude guardar la plantilla: {e}"))
+    anisub_core::export::write(&dir(id).join(CARD), &text).map_err(|e| tf!("No pude guardar la plantilla: {}", e))
 }
 
 /// Carpeta libre con ese nombre, sin letras que Windows no admite.
@@ -226,7 +235,7 @@ fn free(name: &str) -> String {
 pub fn create(s: &Skin, from: Option<&str>) -> Result<String, String> {
     let id = free(&s.name);
     let to = dir(&id);
-    std::fs::create_dir_all(&to).map_err(|e| format!("No pude crear la plantilla: {e}"))?;
+    std::fs::create_dir_all(&to).map_err(|e| tf!("No pude crear la plantilla: {}", e))?;
     if let Some(from) = from.filter(|f| !is_factory(f)) {
         for name in files(s) {
             let _ = std::fs::copy(dir(from).join(&name), to.join(&name));
@@ -255,13 +264,13 @@ pub fn remove(id: &str) {
 pub fn keep(id: &str, picture: &Path) -> Result<String, String> {
     let (to, name) = (dir(id), picture.file_name().unwrap_or_default().to_string_lossy().into_owned());
     let name = (1..).map(|n| if n == 1 { name.clone() } else { format!("{n} {name}") }).find(|n| !to.join(n).exists()).unwrap();
-    std::fs::create_dir_all(&to).and_then(|_| std::fs::copy(picture, to.join(&name))).map_err(|e| format!("No pude guardar la imagen: {e}"))?;
+    std::fs::create_dir_all(&to).and_then(|_| std::fs::copy(picture, to.join(&name))).map_err(|e| tf!("No pude guardar la imagen: {}", e))?;
     Ok(name)
 }
 
 /// Guarda la plantilla en un `.anisub`, con sus imágenes dentro.
 pub fn pack(id: &str, s: &Skin, to: &Path) -> Result<(), String> {
-    let err = |e: &dyn std::fmt::Display| format!("No pude guardar el archivo: {e}");
+    let err = |e: &dyn std::fmt::Display| tf!("No pude guardar el archivo: {}", e);
     let tmp = to.with_extension("anisub.part");
     let mut z = zip::ZipWriter::new(std::fs::File::create(&tmp).map_err(|e| err(&e))?);
     let small = zip::write::SimpleFileOptions::default();
@@ -287,11 +296,11 @@ pub fn pack(id: &str, s: &Skin, to: &Path) -> Result<(), String> {
 /// Abre un `.anisub` y lo añade a las plantillas del usuario. Viene de fuera: solo se sacan las
 /// imágenes que nombra, cada una con un tamaño razonable y que de verdad sean imágenes.
 pub fn unpack(from: &Path) -> Result<String, String> {
-    const BAD: &str = "Ese archivo no es una plantilla de AniSub, o está dañado.";
-    let mut z = zip::ZipArchive::new(std::fs::File::open(from).map_err(|e| format!("No pude abrir el archivo: {e}"))?).map_err(|_| BAD)?;
+    let bad = || tr("Ese archivo no es una plantilla de AniSub, o está dañado.");
+    let mut z = zip::ZipArchive::new(std::fs::File::open(from).map_err(|e| tf!("No pude abrir el archivo: {}", e))?).map_err(|_| bad())?;
     let mut text = String::new();
-    z.by_name(CARD).map_err(|_| BAD)?.take(64 << 10).read_to_string(&mut text).map_err(|_| BAD)?;
-    let mut s = parse(&text).ok_or(BAD)?;
+    z.by_name(CARD).map_err(|_| bad())?.take(64 << 10).read_to_string(&mut text).map_err(|_| bad())?;
+    let mut s = parse(&text).ok_or_else(bad)?;
     let mut got = Vec::new();
     for name in files(&s) {
         let Ok(f) = z.by_name(&name) else { continue };
@@ -308,7 +317,7 @@ pub fn unpack(from: &Path) -> Result<String, String> {
     }
     let id = create(&s, None)?;
     for (name, bytes) in got {
-        std::fs::write(dir(&id).join(name), bytes).map_err(|e| format!("No pude guardar la imagen: {e}"))?;
+        std::fs::write(dir(&id).join(name), bytes).map_err(|e| tf!("No pude guardar la imagen: {}", e))?;
     }
     Ok(id)
 }
@@ -398,7 +407,10 @@ pub struct Wardrobe {
 impl Wardrobe {
     pub fn new(id: &str) -> Wardrobe {
         let all = own();
-        let found = all.iter().cloned().chain(factory()).find(|(i, _)| i == id).unwrap_or_else(|| factory().remove(0));
+        let mut found = all.iter().cloned().chain(factory()).find(|(i, _)| i == id).unwrap_or_else(|| factory().remove(0));
+        if let Some(m) = motto_here(&found.1.motto) {
+            found.1.motto = m;
+        }
         Wardrobe {
             all,
             id: found.0,
@@ -504,6 +516,19 @@ impl App {
         self.recolor(ctx);
     }
 
+    /// Cambia el idioma de la app. Lo que la plantilla puesta trae escrito de fábrica cambia con él.
+    pub fn speak(&mut self, code: &str) {
+        anisub_core::i18n::set(code);
+        self.set.speech = code.into();
+        if let Some((_, s)) = factory().into_iter().find(|(id, _)| *id == self.skins.id) {
+            self.skins.now.name = s.name;
+        }
+        if let Some(m) = motto_here(&self.skins.now.motto) {
+            self.skins.now.motto = m;
+        }
+        self.skins.note = None;
+    }
+
     fn recolor(&mut self, ctx: &egui::Context) {
         let p = self.skins.now.palette();
         if p != pal() {
@@ -520,7 +545,7 @@ impl App {
         }
         if !self.skins.is_own() {
             if new.name == self.skins.now.name {
-                new.name = format!("Mi {}", new.name);
+                new.name = tf!("Mi {}", new.name);
             }
             if !self.begin(&new, None) {
                 return;
@@ -632,7 +657,7 @@ impl App {
         }
         if !self.skins.now.pictures.contains(&name) {
             if self.skins.now.pictures.len() >= MOST {
-                self.art_error = Some(format!("Caben {MOST} imágenes. Quita alguna para poner otra."));
+                self.art_error = Some(tf!("Caben {} imágenes. Quita alguna para poner otra.", MOST));
                 let _ = std::fs::remove_file(&path);
                 return;
             }
@@ -668,12 +693,12 @@ impl App {
 
     pub fn set_sky(&mut self, ctx: &egui::Context, picture: &Path) {
         if !self.skins.is_own() {
-            let s = Skin { name: format!("Mi {}", self.skins.now.name), ..self.skins.now.clone() };
+            let s = Skin { name: tf!("Mi {}", self.skins.now.name), ..self.skins.now.clone() };
             if !self.begin(&s, None) {
                 return;
             }
         }
-        match std::fs::read(picture).map_err(|e| e.to_string()).and_then(|b| if crate::art::valid(&b) { keep(&self.skins.id, picture) } else { Err("Esa imagen no se puede abrir.".into()) }) {
+        match std::fs::read(picture).map_err(|e| e.to_string()).and_then(|b| if crate::art::valid(&b) { keep(&self.skins.id, picture) } else { Err(tr("Esa imagen no se puede abrir.").into()) }) {
             Ok(name) => self.alter(ctx, Skin { sky: Sky::Own(name), ..self.skins.now.clone() }),
             Err(e) => self.skins.note = Some(Err(e)),
         }
@@ -767,7 +792,7 @@ impl App {
         match r {
             Ok(id) => {
                 self.wear(ctx, &id);
-                self.skins.note = Some(Ok(format!("«{}» ya es una de tus plantillas.", self.skins.now.name)));
+                self.skins.note = Some(Ok(tf!("«{}» ya es una de tus plantillas.", self.skins.now.name)));
                 self.step = crate::app::Step::Style;
             }
             Err(e) => self.skins.note = Some(Err(e)),
@@ -781,6 +806,7 @@ mod tests {
 
     #[test]
     fn una_plantilla_ajena_no_sale_de_su_carpeta() {
+        let _turn = crate::in_spanish();
         let s = parse(r#"{"name":"  ","pictures":["../../a.png","C:\\b.png","ok.png","c.exe","sub/d.png"],"sky":{"own":"..\\x.jpg"},"circle":"cuadrado","motto":["a","b"]}"#).unwrap();
         assert_eq!((s.pictures.as_slice(), &s.sky, s.name.as_str(), s.circle), (["ok.png".to_string()].as_slice(), &Sky::Dusk, "Sin nombre", Circle::Star));
         assert!(parse("hola").is_none());
@@ -790,6 +816,7 @@ mod tests {
 
     #[test]
     fn las_capas_viajan_con_la_plantilla() {
+        let _turn = crate::in_spanish();
         let mut s = Skin { name: "A".into(), pictures: vec!["a.png".into(), "b.png".into()], clear: vec!["b.png".into()], title: "Mi app".into(), ..Default::default() };
         let pic = |n: &str| Layer { what: layers::What::Picture(n.into()), size: 0.7, crop: [0.1, 0.0, 0.9, 0.5], ..Default::default() };
         s.scenes.insert(Scene::Cover, vec![pic("a.png"), Layer::default(), pic("b.png")]);
@@ -804,6 +831,9 @@ mod tests {
 
     #[test]
     fn las_de_fabrica_son_distintas() {
+        let _turn = crate::in_spanish();
+        // La frase tiene que caber en su casilla en todos los idiomas.
+        assert!(FACTORY.iter().flat_map(|m| m.motto).flat_map(everywhere).all(|m| m.chars().count() <= 24));
         let v = factory();
         for (k, (id, s)) in v.iter().enumerate() {
             assert!(is_factory(id) && s.motto.iter().all(|m| m.chars().count() <= 24));
@@ -815,7 +845,17 @@ mod tests {
     }
 
     #[test]
+    fn la_frase_de_fabrica_cambia_de_idioma_y_la_del_usuario_no() {
+        let _turn = crate::in_spanish();
+        let two = |a: &str, b: &str| [a.to_string(), b.to_string()];
+        assert_eq!(motto_here(&two("Your anime,", "in bloom")), Some(two("Tu anime,", "en flor")));
+        assert_eq!(motto_here(&two("Tu anime,", "en tu idioma")), Some(two("Tu anime,", "en tu idioma")));
+        assert_eq!((motto_here(&two("Your anime,", "en flor")), motto_here(&two("Hola", "mundo"))), (None, None));
+    }
+
+    #[test]
     fn pone_nombre_por_la_imagen() {
+        let _turn = crate::in_spanish();
         let n = |s: &str| name_from(Path::new(s));
         assert_eq!((n("megumin.png").as_str(), n("mi_waifu.jpg").as_str()), ("Megumin", "Mi waifu"));
         assert_eq!((n("IMG_2041.jpg").as_str(), n("a.png").as_str()), ("Mi plantilla", "Mi plantilla"));

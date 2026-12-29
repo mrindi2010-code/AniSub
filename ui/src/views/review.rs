@@ -2,7 +2,7 @@
 
 use anisub_core::document::Issue;
 use anisub_core::Voice;
-use eframe::egui::{pos2, vec2, Align, ComboBox, CornerRadius, Key, Label, Layout, Margin, Modifiers, Rect, RichText, Role, ScrollArea, Sense, TextEdit, Ui, Vec2, WidgetInfo};
+use eframe::egui::{pos2, vec2, Align, ComboBox, CornerRadius, Key, Layout, Margin, Modifiers, Rect, RichText, Role, ScrollArea, Sense, TextEdit, Ui, Vec2, WidgetInfo};
 
 use super::*;
 
@@ -22,7 +22,7 @@ fn filtered(e: &Episode, only: bool, search: &str) -> Vec<usize> {
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     let Some(id) = app.current.filter(|id| app.ep(*id).is_some_and(|e| e.ready())) else {
-        ui.centered_and_justified(|ui| ui.label(muted("Este episodio no tiene líneas que revisar. Elige otro de la lista.")));
+        ui.centered_and_justified(|ui| ui.say(muted(tr("Este episodio no tiene líneas que revisar. Elige otro de la lista."))));
         return;
     };
     let e = app.ep(id).unwrap();
@@ -31,12 +31,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         app.review.only_issues = false;
     }
     ui.horizontal(|ui| {
-        ui.selectable_value(&mut app.review.only_issues, false, "Todas");
+        let (all, some) = (plain(ui, tr("Todas")), plain(ui, tf!("Por revisar ({})", issues)));
+        ui.selectable_value(&mut app.review.only_issues, false, all);
         ui.add_enabled_ui(issues > 0, |ui| {
-            ui.selectable_value(&mut app.review.only_issues, true, format!("Por revisar ({issues})"));
+            ui.selectable_value(&mut app.review.only_issues, true, some);
         });
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.add(TextEdit::singleline(&mut app.review.search).hint_text("Buscar").desired_width(200.0));
+            let hint = plain(ui, tr("Buscar"));
+            ui.add(TextEdit::singleline(&mut app.review.search).hint_text(hint).desired_width(200.0));
         });
     });
     let e = app.ep(id).unwrap();
@@ -108,7 +110,7 @@ fn table(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
     const H: f32 = 48.0;
     let Some(e) = app.ep(id) else { return };
     if shown.is_empty() {
-        ui.centered_and_justified(|ui| ui.label(muted("Ninguna línea coincide con la búsqueda.")));
+        ui.centered_and_justified(|ui| ui.say(muted(tr("Ninguna línea coincide con la búsqueda."))));
         return;
     }
     let mut area = ScrollArea::vertical().id_salt("lines").auto_shrink([false, false]);
@@ -146,12 +148,12 @@ fn table(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
                     let color = if *t == it.source { MUTED } else { TEXT };
                     side(ui, col(mid, rect.right() - 30.0), &anisub_core::tags::visible(t), font(13.5), color, 2, rtl);
                 }
-                None => clipped(ui, col(mid, rect.right() - 30.0), "Sin traducir", font(13.5), MUTED.gamma_multiply(0.75), 1),
+                None => clipped(ui, col(mid, rect.right() - 30.0), tr("Sin traducir"), font(13.5), MUTED.gamma_multiply(0.75), 1),
             }
             if let Some(i) = it.issue {
                 let r = Rect::from_center_size(pos2(rect.right() - 15.0, rect.center().y), Vec2::splat(15.0));
                 icon(ui.painter(), r, Icon::Warn, pal().ember);
-                resp.on_hover_text(i.label());
+                resp.tip(i.label());
             }
         }
     });
@@ -168,12 +170,7 @@ fn side(ui: &Ui, rect: Rect, text: &str, f: egui::FontId, color: Color32, rows: 
     if !rtl {
         return clipped(ui, rect, text, f, color, rows);
     }
-    let mut job = egui::text::LayoutJob::simple(crate::bidi::lay(ui.painter(), text, &f, rect.width(), rows), f, color, f32::INFINITY);
-    job.wrap.max_rows = rows;
-    job.halign = Align::RIGHT;
-    let g = ui.painter().layout_job(job);
-    let y = rect.center().y - g.size().y / 2.0;
-    ui.painter().with_clip_rect(rect.expand(1.0).intersect(ui.clip_rect())).galley(pos2(rect.right(), y), g, color);
+    clipped_rtl(ui, rect, text, f, color, rows, Align::Max);
 }
 
 /// Punto con el signo de la voz reconocida.
@@ -213,20 +210,20 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
     let many = chosen(app, shown);
     let Some(it) = app.ep(id).and_then(|e| e.items.get(pos)) else { return };
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{} – {}", clock(it.start_ms), clock(it.end_ms))).color(pal().gold).font(mono(SMALL)));
+        ui.say(RichText::new(format!("{} – {}", clock(it.start_ms), clock(it.end_ms))).color(pal().gold).font(mono(SMALL)));
         if let Some(t) = &it.target {
             let v = speed(t, it.end_ms.saturating_sub(it.start_ms));
             let fast = v > 21.0;
-            ui.label(RichText::new(format!("{v:.0} letras/s")).size(SMALL).color(if fast { pal().ember } else { MUTED }))
-                .on_hover_text(if fast { "Muy rápido de leer: si puedes, acorta la frase" } else { "Cómodo de leer" });
+            ui.say(RichText::new(tf!("{} letras/s", format!("{v:.0}"))).size(SMALL).color(if fast { pal().ember } else { MUTED }))
+                .tip(if fast { tr("Muy rápido de leer: si puedes, acorta la frase") } else { tr("Cómodo de leer") });
         }
         if it.edited {
-            ui.label(small("corregida por ti"));
+            ui.say(small(tr("corregida por ti")));
         }
     });
-    ui.add(Label::new(muted(&source)).wrap());
+    ui.para(muted(&source));
     if anisub_core::pipeline::is_romaji(&source) {
-        ui.label(small("Letra de canción en japonés: se deja igual."));
+        ui.say(small(tr("Letra de canción en japonés: se deja igual.")));
     }
     ui.add_space(2.0);
 
@@ -255,9 +252,9 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
             icon(ui.painter(), r, Icon::Warn, pal().ember);
-            ui.label(RichText::new(i.label()).color(pal().ember));
+            ui.say(RichText::new(i.label()).color(pal().ember));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if btn(Kind::Ghost, "Está bien así").show(ui).clicked() {
+                if btn(Kind::Ghost, tr("Está bien así")).show(ui).clicked() {
                     if let Some(e) = app.ep_mut(id) {
                         e.items[pos].issue = None;
                         e.touch();
@@ -267,34 +264,36 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
         });
     }
     if let Some(e) = &app.review.error {
-        ui.add(Label::new(RichText::new(e).color(RED)).wrap());
+        ui.para(RichText::new(e).color(RED));
     }
 
     ui.add_space(8.0);
     let n = many.len();
     let asks = issue == Some(Issue::Gender);
-    ui.label(if asks {
-        RichText::new("¿Quién lo dice?").font(bold(BODY)).color(pal().ember)
+    ui.say(if asks {
+        RichText::new(tr("¿Quién lo dice?")).font(bold(BODY)).color(pal().ember)
     } else {
-        RichText::new(if n > 1 { format!("¿Quién habla en estas {n} líneas?") } else { "¿Quién habla?".into() }).font(bold(BODY))
+        RichText::new(if n > 1 { tn!("¿Quién habla en esta {} línea?|¿Quién habla en estas {} líneas?", n) } else { tr("¿Quién habla?").into() }).font(bold(BODY))
     });
     let voice = app.ep(id).and_then(|e| e.items.get(pos)).and_then(|i| i.voice);
     ui.horizontal(|ui| {
-        for (v, t) in [(Voice::Female, "♀ Mujer"), (Voice::Male, "♂ Hombre")] {
+        for (v, t) in [(Voice::Female, tr("♀ Mujer")), (Voice::Male, tr("♂ Hombre"))] {
             let on = voice == Some(v);
-            if btn(if on { Kind::Primary } else { Kind::Secondary }, t).show(ui).on_hover_text("Corrige el género al momento").clicked() {
+            if btn(if on { Kind::Primary } else { Kind::Secondary }, t).show(ui).tip(tr("Corrige el género al momento")).clicked() {
                 app.set_voice(id, &many, v);
             }
         }
-        let now = speaker.clone().unwrap_or("Personaje…".into());
+        let now = speaker.clone().unwrap_or(tr("Personaje…").into());
         let before = speaker.clone();
-        ComboBox::from_id_salt("who").height(LIST).width((ui.available_width() - 4.0).max(90.0)).truncate().selected_text(now).show_ui(ui, |ui| {
-            ui.selectable_value(&mut speaker, None, "Ninguno");
+        ComboBox::from_id_salt("who").height(LIST).width((ui.available_width() - 4.0).max(90.0)).truncate().selected_text(plain(ui, now)).show_ui(ui, |ui| {
+            let none = plain(ui, tr("Ninguno"));
+            ui.selectable_value(&mut speaker, None, none);
             for c in &characters {
-                ui.selectable_value(&mut speaker, Some(c.clone()), c);
+                let name = plain(ui, c);
+                ui.selectable_value(&mut speaker, Some(c.clone()), name);
             }
             if characters.is_empty() {
-                ui.label(small("Agrega personajes en Glosario"));
+                ui.say(small(tr("Agrega personajes en Glosario")));
             }
         });
         if speaker != before {
@@ -302,7 +301,7 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
         }
     });
     ui.add_space(4.0);
-    let label = if busy { "Traduciendo…" } else if n > 1 { "Volver a traducirlas" } else { "Volver a traducir" };
+    let label = if busy { tr("Traduciendo…") } else if n > 1 { tr("Volver a traducirlas") } else { tr("Volver a traducir") };
     if btn(Kind::Ghost, label).icon(Icon::Refresh).enabled(!busy && model && app.run.is_none()).show(ui).clicked() {
         for &k in &many {
             app.retranslate(id, k);
@@ -311,9 +310,9 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
 }
 
 pub fn actions(app: &mut App, ui: &mut Ui) {
-    ui.label(muted("Mayús + clic elige varias. Ctrl + Enter pasa a la siguiente y Alt + flecha a la próxima dudosa."));
+    ui.say(muted(tr("Mayús + clic elige varias. Ctrl + Enter pasa a la siguiente y Alt + flecha a la próxima dudosa.")));
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        if btn(Kind::Primary, "Exportar").icon(Icon::Right).tall().show(ui).clicked() {
+        if btn(Kind::Primary, tr("Exportar")).icon(Icon::Right).tall().show(ui).clicked() {
             app.step = Step::Export;
         }
     });

@@ -24,7 +24,7 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, hovering: bool) {
         let full = ui.available_width() - 8.0;
         hero(app, ui, frame, locked, full);
         ui.add_space(20.0);
-        section(ui, "Episodios");
+        section(ui, tr("Episodios"));
         ui.add_space(2.0);
         const GAP: f32 = 14.0;
         let cols = (((full + GAP) / (214.0 + GAP)) as usize).max(1);
@@ -72,12 +72,13 @@ pub fn show(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, hovering: bool) {
 fn vacancy(app: &App, ui: &mut Ui, p: &egui::Painter, c: egui::Pos2, h: f32, frame: &eframe::Frame) {
     glow(p, c + vec2(0.0, h * 0.10), h * 0.34, pal().bg.gamma_multiply(0.95));
     emblem(p, &app.art, c - vec2(0.0, h * 0.03), h * 0.24, h * 0.4);
-    let hint = crate::skins::suits(&app.skins.id).map_or("Suelta una imagen suya".to_string(), |who| format!("Va bien con {who}"));
-    p.text(c + vec2(0.0, h * 0.03), egui::Align2::CENTER_CENTER, "Aquí va tu personaje", bold(HEAD), TEXT);
-    p.text(c + vec2(0.0, h * 0.03 + 24.0), egui::Align2::CENTER_CENTER, &hint, font(BODY), MUTED);
-    let b = Rect::from_center_size(c + vec2(0.0, h * 0.03 + 64.0), vec2(154.0, 40.0));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(b).layout(Layout::left_to_right(Align::Center)), |ui| {
-        if btn(Kind::Secondary, "Elegir imagen").icon(Icon::Image).show(ui).clicked() {
+    let hint = crate::skins::suits(&app.skins.id).map_or(tr("Suelta una imagen suya").to_string(), |who| tf!("Va bien con {}", who));
+    write(p, c + vec2(0.0, h * 0.03), egui::Align2::CENTER_CENTER, tr("Aquí va tu personaje"), bold(HEAD), TEXT);
+    write(p, c + vec2(0.0, h * 0.03 + 24.0), egui::Align2::CENTER_CENTER, &hint, font(BODY), MUTED);
+    // El botón mide lo que pida su texto: se centra solo.
+    let b = Rect::from_center_size(c + vec2(0.0, h * 0.03 + 64.0), vec2(260.0, 40.0));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(b).layout(Layout::top_down(Align::Center)), |ui| {
+        if btn(Kind::Secondary, tr("Elegir imagen")).icon(Icon::Image).show(ui).clicked() {
             app.bus.pick_art(dialog(frame));
         }
     });
@@ -103,8 +104,8 @@ pub fn motto(p: &egui::Painter, rect: Rect, k: f32, [a, b]: &[String; 2], size: 
     // Que no se meta debajo del personaje: si no cabe, se encoge.
     let most = rect.width() * 0.60;
     let line = |text: &str, color| {
-        let g = p.layout_no_wrap(text.to_string(), theme_motto(tall), color);
-        if g.size().x > most { p.layout_no_wrap(text.to_string(), theme_motto(tall * most / g.size().x), color) } else { g }
+        let g = line(p, text, theme_motto(tall), color);
+        if g.size().x > most { line(p, text, theme_motto(tall * most / g.size().x), color) } else { g }
     };
     let (first, second) = (line(a, TEXT), line(b, pal().accent_hot));
     let top = y - 33.0 * base * size;
@@ -130,18 +131,18 @@ fn welcome(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, hovering: bool) {
     let k = (rect.width() / 1130.0).clamp(0.72, 1.0);
     let left = rect.left() + 44.0 * k;
     let now = &app.skins.now;
-    let words = if hovering { ["Suéltalo".into(), "aquí mismo".into()] } else { now.motto.clone() };
+    let words = if hovering { [tr("Suéltalo").into(), tr("aquí mismo").into()] } else { now.motto.clone() };
     let y = motto(&p, rect, 1.0, &words, now.motto_size);
-    let about = "Suelta aquí tus episodios o tus subtítulos. AniSub los traduce en tu PC, sin internet, y los deja listos para VLC. Si un video no trae subtítulos, lo escucha en japonés.";
-    let g = p.layout(about.into(), font(16.0), TEXT, (rect.width() * 0.42).max(330.0));
+    let about = tr("Suelta aquí tus episodios o tus subtítulos. AniSub los traduce en tu PC, sin internet, y los deja listos para VLC. Si un video no trae subtítulos, lo escucha en japonés.");
+    let g = block(&p, about, font(16.0), TEXT, (rect.width() * 0.42).max(330.0));
     let h = g.size().y;
     p.galley(pos2(left, y), g, TEXT);
-    let row = Rect::from_min_size(pos2(left, y + 20.0 * k + h), vec2(420.0, 44.0));
+    let row = Rect::from_min_size(pos2(left, y + 20.0 * k + h), vec2(520.0, 44.0));
     ui.scope_builder(egui::UiBuilder::new().max_rect(row).layout(Layout::left_to_right(Align::Center)), |ui| {
-        if btn(Kind::Primary, "Elegir archivos").icon(Icon::Plus).tall().show(ui).clicked() {
+        if btn(Kind::Primary, tr("Elegir archivos")).icon(Icon::Plus).tall().show(ui).clicked() {
             app.bus.pick_files(dialog(frame));
         }
-        if btn(Kind::Secondary, "Elegir una carpeta").icon(Icon::Folder).tall().show(ui).clicked() {
+        if btn(Kind::Secondary, tr("Elegir una carpeta")).icon(Icon::Folder).tall().show(ui).clicked() {
             app.bus.pick_folder_of_episodes(dialog(frame));
         }
     });
@@ -175,35 +176,35 @@ fn hero(app: &mut App, ui: &mut Ui, frame: &eframe::Frame, locked: bool, w: f32)
 
     let (lines, done) = app.eps.iter().fold((0, 0), |(a, b), e| (a + e.items.len(), b + e.done()));
     let deaf = app.eps.iter().filter(|e| e.silent()).count();
-    let mut facts = vec![plural(app.eps.len(), "episodio", "episodios")];
+    let mut facts = vec![tn!("{} episodio|{} episodios", app.eps.len())];
     if lines > 0 {
-        facts.push(plural(lines, "línea", "líneas"));
+        facts.push(tn!("{} línea|{} líneas", lines));
     }
     if deaf > 0 {
-        facts.push(format!("{deaf} sin subtítulos"));
+        facts.push(tf!("{} sin subtítulos", deaf));
     }
     if done > 0 {
-        facts.push(format!("{} % en {}", (done * 100 / lines.max(1)).max(1), app.lang().label));
+        facts.push(tf!("{} % en {}", (done * 100 / lines.max(1)).max(1), app.lang().label));
     }
     let series = app.series_name();
     let at = |y: f32, h: f32| Rect::from_min_size(rect.min + vec2(28.0, y), vec2(w * 0.56, h));
-    let name = if series.is_empty() { "Tus episodios" } else { &series };
+    let name = if series.is_empty() { tr("Tus episodios") } else { &series };
     let long = name.chars().count() > 24;
     clipped(ui, at(30.0, if long { 84.0 } else { 52.0 }), name, display(if long { 31.0 } else { HERO }), TEXT, if long { 2 } else { 1 });
     clipped(ui, at(if long { 120.0 } else { 88.0 }, 22.0), &facts.join("  ·  "), font(BODY), MUTED, 1);
     let any = app.eps.iter().any(|e| e.on);
     ui.scope_builder(egui::UiBuilder::new().max_rect(at(172.0, 40.0)).layout(Layout::left_to_right(Align::Center)), |ui| {
-        if btn(Kind::Secondary, "Agregar").icon(Icon::Plus).show(ui).clicked() {
+        if btn(Kind::Secondary, tr("Agregar")).icon(Icon::Plus).show(ui).clicked() {
             app.bus.pick_files(dialog(frame));
         }
-        if btn(Kind::Secondary, "Carpeta").icon(Icon::Folder).show(ui).clicked() {
+        if btn(Kind::Secondary, tr("Carpeta")).icon(Icon::Folder).show(ui).clicked() {
             app.bus.pick_folder_of_episodes(dialog(frame));
         }
-        if btn(Kind::Ghost, if any { "Desmarcar todos" } else { "Marcar todos" }).show(ui).clicked() {
+        if btn(Kind::Ghost, if any { tr("Desmarcar todos") } else { tr("Marcar todos") }).show(ui).clicked() {
             app.eps.iter_mut().for_each(|e| e.on = !any);
             app.export = Default::default();
         }
-        if btn(Kind::Ghost, "Quitar todos").enabled(!locked).show(ui).clicked() {
+        if btn(Kind::Ghost, tr("Quitar todos")).enabled(!locked).show(ui).clicked() {
             for id in app.eps.iter().map(|e| e.id).collect::<Vec<_>>() {
                 app.remove(id);
             }
@@ -228,7 +229,7 @@ fn card(app: &App, ui: &mut Ui, rect: Rect, e: &Episode, name: &str, locked: boo
     let pic = Rect::from_min_size(rect.min, vec2(rect.width(), rect.width() * 9.0 / 16.0));
     let text = Rect::from_min_max(pic.left_bottom(), pos2(rect.right(), pic.bottom() + 52.0));
     let hit = ui.interact(pic.union(text), ui.scope_id().with(("card", e.id)), Sense::click());
-    hit.widget_info(|| WidgetInfo::selected(Role::CheckBox, e.usable(), e.on, format!("Incluir {name}")));
+    hit.widget_info(|| WidgetInfo::selected(Role::CheckBox, e.usable(), e.on, tf!("Incluir {}", name)));
     let mut out = (hit.clicked() && e.usable()).then_some(Hit::Toggle);
     let hot = hit.hovered() || hit.has_focus();
     let round = CornerRadius::same(14);
@@ -254,18 +255,18 @@ fn card(app: &App, ui: &mut Ui, rect: Rect, e: &Episode, name: &str, locked: boo
         icon(p, r.shrink(5.0), Icon::Ear, pal().ember);
     }
 
-    let (sub, color) = state(app, e);
+    let (sub, color) = state(app, e, false);
     let row = |y: f32, h: f32| Rect::from_min_size(pic.left_bottom() + vec2(3.0, y), vec2(rect.width() - 6.0, h));
     clipped(ui, row(9.0, 20.0), name, bold(BODY), if on || !e.usable() { TEXT } else { MUTED }, 1);
     clipped(ui, row(29.0, 18.0), &sub, font(SMALL), color, 1);
     hit.on_hover_ui(|ui| {
-        ui.label(&e.name);
+        ui.say(&e.name);
         if let Stage::Unusable(w) = &e.stage {
-            ui.label(RichText::new(w).color(pal().ember));
+            ui.say(RichText::new(w).color(pal().ember));
         } else if e.silent() {
-            ui.label(small("No trae subtítulos en inglés. Al traducirlo escucharé el audio y los escribiré yo."));
+            ui.say(small(tr("No trae subtítulos en inglés. Al traducirlo escucharé el audio y los escribiré yo.")));
         } else if e.restored > 0 {
-            ui.label(small(format!("Recuperé {} ya traducidas", plural(e.restored, "línea", "líneas"))));
+            ui.say(small(tn!("Recuperé {} línea ya traducida|Recuperé {} líneas ya traducidas", e.restored)));
         }
     });
 
@@ -273,13 +274,13 @@ fn card(app: &App, ui: &mut Ui, rect: Rect, e: &Episode, name: &str, locked: boo
     if !locked {
         let r = Rect::from_min_size(pic.right_top() + vec2(-36.0, 7.0), Vec2::splat(28.0));
         let x = ui.interact(r, ui.scope_id().with(("quit", e.id)), Sense::click());
-        x.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Quitar {name}")));
+        x.widget_info(|| WidgetInfo::labeled(Role::Button, true, tf!("Quitar {}", name)));
         let over = x.hovered() || x.has_focus();
         if hot || over {
             ui.painter().circle_filled(r.center(), 13.0, if over { pal().accent } else { Color32::from_black_alpha(190) });
             icon(ui.painter(), r.shrink(8.0), Icon::Close, pal().on_accent);
         }
-        if x.on_hover_text("Quitar de la lista").clicked() {
+        if x.tip(tr("Quitar de la lista")).clicked() {
             out = Some(Hit::Remove);
         }
     }
@@ -289,18 +290,18 @@ fn card(app: &App, ui: &mut Ui, rect: Rect, e: &Episode, name: &str, locked: boo
                 let hearing = e.track.is_none() && (e.silent() || e.doc.as_ref().is_some_and(|d| d.is_spoken()));
                 let now = match e.track.and_then(|k| e.tracks.get(k)) {
                     Some(t) => t.label(),
-                    None if hearing => "De oído".into(),
-                    None => "Elegir pista".into(),
+                    None if hearing => tr("De oído").into(),
+                    None => tr("Elegir pista").into(),
                 };
-                ComboBox::from_id_salt(("track", e.id)).height(LIST).width(rect.width() - 8.0).truncate().selected_text(now).show_ui(ui, |ui| {
+                ComboBox::from_id_salt(("track", e.id)).height(LIST).width(rect.width() - 8.0).truncate().selected_text(plain(ui, now)).show_ui(ui, |ui| {
                     for (k, t) in e.tracks.iter().enumerate() {
                         ui.add_enabled_ui(!t.is_image(), |ui| {
-                            if ui.selectable_label(e.track == Some(k), t.label()).clicked() && e.track != Some(k) {
+                            if ui.selectable_label(e.track == Some(k), plain(ui, t.label())).clicked() && e.track != Some(k) {
                                 out = Some(Hit::Track(k));
                             }
                         });
                     }
-                    if e.audio.is_some() && ui.selectable_label(hearing, "De oído, desde el audio").clicked() && !hearing {
+                    if e.audio.is_some() && ui.selectable_label(hearing, plain(ui, tr("De oído, desde el audio"))).clicked() && !hearing {
                         out = Some(Hit::Audio);
                     }
                 });
@@ -314,13 +315,13 @@ pub fn actions(app: &mut App, ui: &mut Ui) {
     let reading = app.eps.iter().filter(|e| e.stage == Stage::Reading).count();
     let ready = app.eps.iter().filter(|e| e.usable()).count();
     let on = app.eps.iter().filter(|e| e.usable() && e.on).count();
-    ui.label(muted(if reading > 0 {
-        format!("Leyendo {}…", plural(reading, "archivo", "archivos"))
+    ui.say(muted(if reading > 0 {
+        tn!("Leyendo {} archivo…|Leyendo {} archivos…", reading)
     } else {
-        format!("{on} de {} para traducir. Haz clic en una tarjeta para incluirla o dejarla fuera.", plural(ready, "marcado", "marcados"))
+        tf!("{} de {} para traducir. Haz clic en una tarjeta para incluirla o dejarla fuera.", on, ready)
     }));
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        if btn(Kind::Primary, "Continuar").icon(Icon::Right).tall().enabled(on > 0).show(ui).clicked() {
+        if btn(Kind::Primary, tr("Continuar")).icon(Icon::Right).tall().enabled(on > 0).show(ui).clicked() {
             app.step = Step::Translate;
         }
     });

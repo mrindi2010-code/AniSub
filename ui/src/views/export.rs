@@ -1,6 +1,8 @@
 //! Exportar: el aspecto, dónde se guarda y el resultado.
 
-use eframe::egui::{pos2, vec2, Align, Color32, Label, Layout, Rect, RichText, Role, ScrollArea, Sense, Slider, Stroke, StrokeKind, TextEdit, Ui, Vec2, WidgetInfo};
+use eframe::egui::{pos2, vec2, Align, Color32, Layout, Rect, RichText, Role, ScrollArea, Sense, Slider, Stroke, StrokeKind, TextEdit, Ui, Vec2, WidgetInfo};
+
+use anisub_core::i18n::mark;
 
 use super::*;
 
@@ -27,7 +29,7 @@ fn full_width(ui: &Ui) -> f32 {
 
 fn export_preview(app: &mut App, ui: &mut Ui) {
     let Some(e) = app.cur().filter(|e| e.done() > 0) else {
-        ui.centered_and_justified(|ui| ui.label(muted("Elige un episodio traducido para ver cómo queda.")));
+        ui.centered_and_justified(|ui| ui.say(muted(tr("Elige un episodio traducido para ver cómo queda."))));
         return;
     };
     let id = e.id;
@@ -46,15 +48,15 @@ fn export_preview(app: &mut App, ui: &mut Ui) {
     let at = lines.iter().position(|k| *k == pos).unwrap_or(0);
     let mut to = None;
     ui.horizontal(|ui| {
-        if icon_btn(ui, Icon::Left, "Línea anterior").clicked() {
+        if icon_btn(ui, Icon::Left, tr("Línea anterior")).clicked() {
             to = at.checked_sub(1);
         }
-        if icon_btn(ui, Icon::Right, "Línea siguiente").clicked() {
+        if icon_btn(ui, Icon::Right, tr("Línea siguiente")).clicked() {
             to = Some(at + 1);
         }
         let e = app.ep(id).unwrap();
-        ui.label(RichText::new(clock(e.items[pos].start_ms)).color(pal().gold).font(mono(SMALL)));
-        ui.add(Label::new(small("Así se verá en VLC, dibujado sobre tu video")).truncate());
+        ui.say(RichText::new(clock(e.items[pos].start_ms)).color(pal().gold).font(mono(SMALL)));
+        ui.brief(small(tr("Así se verá en VLC, dibujado sobre tu video")));
     });
     if let Some(&k) = to.and_then(|t| lines.get(t)) {
         app.preview.pos = k;
@@ -69,44 +71,45 @@ fn export_preview(app: &mut App, ui: &mut Ui) {
         }
     }
     if srt && !app.set.custom_look {
-        ui.add(Label::new(small("Un .srt no guarda letra ni color: VLC usa los de su configuración.")).wrap());
+        ui.para(small(tr("Un .srt no guarda letra ni color: VLC usa los de su configuración.")));
     }
 }
 
 const SWATCHES: [([u8; 3], &str); 6] = [
-    ([255, 255, 255], "Blanco"),
-    ([255, 230, 110], "Amarillo"),
-    ([255, 158, 192], "Sakura"),
-    ([140, 228, 236], "Cian"),
-    ([176, 236, 160], "Verde"),
-    ([206, 178, 255], "Lavanda"),
+    ([255, 255, 255], mark("Blanco")),
+    ([255, 230, 110], mark("Amarillo")),
+    ([255, 158, 192], mark("Sakura")),
+    ([140, 228, 236], mark("Cian")),
+    ([176, 236, 160], mark("Verde")),
+    ([206, 178, 255], mark("Lavanda")),
 ];
 
 fn look(app: &mut App, ui: &mut Ui) {
-    section(ui, "Estilo");
+    section(ui, tr("Estilo"));
     let before = (app.set.custom_look, app.set.look.clone());
-    check(ui, &mut app.set.custom_look, "Cambiar letra, tamaño y color");
+    check(ui, &mut app.set.custom_look, tr("Cambiar letra, tamaño y color"));
     if !app.set.custom_look {
-        ui.add(Label::new(small("Se conserva el estilo original del subtítulo.")).wrap());
+        ui.para(small(tr("Se conserva el estilo original del subtítulo.")));
     } else {
         let w = ui.available_width();
         ui.add_space(4.0);
-        ui.label(small("Letra"));
+        ui.say(small(tr("Letra")));
         font_combo(app, ui, w);
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            ui.label(small("Tamaño"));
+            ui.say(small(tr("Tamaño")));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(format!("{:.0}", app.set.look.size_1080)).size(SMALL));
+                ui.say(RichText::new(format!("{:.0}", app.set.look.size_1080)).size(SMALL));
             });
         });
         ui.spacing_mut().slider_width = w;
         ui.add(Slider::new(&mut app.set.look.size_1080, 30.0..=120.0).step_by(1.0).show_value(false))
-            .on_hover_text("Medido sobre un video de 1080 líneas; en otros se ajusta en proporción");
+            .tip(tr("Medido sobre un video de 1080 líneas; en otros se ajusta en proporción"));
         ui.add_space(4.0);
-        ui.label(small("Color"));
+        ui.say(small(tr("Color")));
         ui.horizontal(|ui| {
             for (c, name) in SWATCHES {
+                let name = tr(name);
                 let (r, resp) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
                 let on = app.set.look.color == c;
                 resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, name));
@@ -118,14 +121,14 @@ fn look(app: &mut App, ui: &mut Ui) {
                 if on || resp.hovered() || resp.has_focus() {
                     p.circle_stroke(r.center(), 13.0, Stroke::new(1.8, if on { pal().gold } else { MUTED }));
                 }
-                resp.on_hover_text(name);
+                resp.tip(name);
             }
-            ui.color_edit_button_srgb(&mut app.set.look.color).on_hover_text("Otro color");
+            ui.color_edit_button_srgb(&mut app.set.look.color).tip(tr("Otro color"));
         });
         ass_look_styles(app, ui);
         if app.eps.iter().any(|e| e.on && e.doc.as_ref().is_some_and(|d| d.ass().is_none())) {
             ui.add_space(2.0);
-            ui.add(Label::new(small("Los .srt se guardarán como .ass para que la letra y el color viajen con el archivo.")).wrap());
+            ui.para(small(tr("Los .srt se guardarán como .ass para que la letra y el color viajen con el archivo.")));
         }
     }
     if before != (app.set.custom_look, app.set.look.clone()) {
@@ -137,7 +140,7 @@ fn ass_look_styles(app: &mut App, ui: &mut Ui) {
     let Some(e) = app.cur().filter(|e| !e.styles.is_empty()) else { return };
     let rows: Vec<_> = e.styles.iter().map(|s| (s.name.clone(), s.look)).collect();
     ui.add_space(4.0);
-    ui.label(small("Aplicar a"));
+    ui.say(small(tr("Aplicar a")));
     let mut change = None;
     for (n, mut on) in rows {
         if check(ui, &mut on, &n).changed() {
@@ -154,7 +157,7 @@ fn ass_look_styles(app: &mut App, ui: &mut Ui) {
 fn font_combo(app: &mut App, ui: &mut Ui, w: f32) {
     let (r, resp) = ui.allocate_exact_size(vec2(w, 34.0), Sense::click());
     let now = app.set.look.font.clone();
-    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Letra: {now}")));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, tf!("Letra: {}", now)));
     let hot = resp.hovered() || resp.has_focus() || app.font_open;
     ui.painter().rect(r, RADIUS, if hot { pal().hover } else { pal().raised }, Stroke::new(1.0, if app.font_open { pal().accent } else { pal().line }), StrokeKind::Inside);
     clipped(ui, Rect::from_min_max(r.min + vec2(12.0, 0.0), r.max - vec2(34.0, 0.0)), &now, font(BODY), TEXT, 1);
@@ -167,11 +170,11 @@ fn font_combo(app: &mut App, ui: &mut Ui, w: f32) {
     if !app.font_open {
         return;
     }
-    let search = ui.add_sized(vec2(w, 32.0), TextEdit::singleline(&mut app.font_filter).hint_text("Buscar letra").align(egui::Align2::LEFT_CENTER));
+    let search = ui.add_sized(vec2(w, 32.0), TextEdit::singleline(&mut app.font_filter).hint_text(plain(ui, tr("Buscar letra"))).align(egui::Align2::LEFT_CENTER));
     let q = app.font_filter.to_lowercase();
     let found: Vec<&String> = app.fonts.iter().filter(|f| f.to_lowercase().contains(&q)).collect();
     if found.is_empty() {
-        ui.label(small("Ninguna letra instalada se llama así."));
+        ui.say(small(tr("Ninguna letra instalada se llama así.")));
         return;
     }
     let mut pick = None;
@@ -204,30 +207,30 @@ fn font_combo(app: &mut App, ui: &mut Ui, w: f32) {
 }
 
 fn destination(app: &mut App, ui: &mut Ui, frame: &eframe::Frame) {
-    section(ui, "Dónde se guarda");
+    section(ui, tr("Dónde se guarda"));
     let text = match (&app.set.out_dir, app.cur()) {
         (Some(d), _) => d.display().to_string(),
         (None, Some(e)) => app.out_dir(e).display().to_string(),
         _ => String::new(),
     };
-    ui.add(Label::new(RichText::new(text).size(SMALL + 0.5)).wrap());
+    ui.para(RichText::new(text).size(SMALL + 0.5));
     if app.set.out_dir.is_none() {
-        ui.add(Label::new(small("Llevan el nombre del video y el idioma: VLC los carga solos.")).wrap());
+        ui.para(small(tr("Llevan el nombre del video y el idioma: VLC los carga solos.")));
     }
     ui.horizontal(|ui| {
-        if btn(Kind::Secondary, "Cambiar carpeta").icon(Icon::Folder).show(ui).clicked() {
+        if btn(Kind::Secondary, tr("Cambiar carpeta")).icon(Icon::Folder).show(ui).clicked() {
             app.bus.pick_out_dir(dialog(frame));
         }
-        if app.set.out_dir.is_some() && btn(Kind::Ghost, "Junto al video").show(ui).clicked() {
+        if app.set.out_dir.is_some() && btn(Kind::Ghost, tr("Junto al video")).show(ui).clicked() {
             app.set.out_dir = None;
             app.export = Default::default();
         }
     });
     ui.add_space(4.0);
     let rar = anisub_core::export::find_rar().is_some();
-    check(ui, &mut app.set.pack, if rar { "Empaquetar también en un .rar" } else { "Empaquetar también en un .zip" });
+    check(ui, &mut app.set.pack, if rar { tr("Empaquetar también en un .rar") } else { tr("Empaquetar también en un .zip") });
     if !rar {
-        ui.add(Label::new(small("Para crear .rar hace falta tener WinRAR instalado.")).wrap());
+        ui.para(small(tr("Para crear .rar hace falta tener WinRAR instalado.")));
     }
 }
 
@@ -235,22 +238,24 @@ pub fn actions(app: &mut App, ui: &mut Ui) {
     let n = app.exportable().count();
     let part = app.exportable().filter(|e| e.done() < e.items.len()).count();
     let mut text = match n {
-        0 => "Marca al menos un episodio traducido.".to_string(),
-        _ if part > 0 => format!("{} aún con líneas sin traducir", plural(part, "episodio está", "episodios están")),
-        _ => plural(n, "episodio listo para guardar", "episodios listos para guardar"),
+        0 => tr("Marca al menos un episodio traducido.").to_string(),
+        _ if part > 0 => tn!("{} episodio aún tiene líneas sin traducir|{} episodios aún tienen líneas sin traducir", part),
+        _ => tn!("{} episodio listo para guardar|{} episodios listos para guardar", n),
     };
     let mut color = MUTED;
     let mut folder = None;
     if app.export.busy {
-        text = "Guardando…".into();
+        text = tr("Guardando…").into();
     } else if !app.export.confirm.is_empty() {
-        text = format!("Ya existen {} en esa carpeta.", plural(app.export.confirm.len(), "subtítulo", "subtítulos"));
+        text = tn!("Ya existe {} subtítulo en esa carpeta.|Ya existen {} subtítulos en esa carpeta.", app.export.confirm.len());
         color = pal().ember;
     } else if let Some(r) = &app.export.result {
         match r {
             Ok(x) => {
-                let pack = x.pack.as_ref().and_then(|p| p.extension()).map(|e| format!(" y un .{}", e.to_string_lossy()));
-                text = format!("Guardé {}{}.", plural(x.files.len(), "subtítulo", "subtítulos"), pack.unwrap_or_default());
+                text = match x.pack.as_ref().and_then(|p| p.extension()) {
+                    Some(e) => tn!("Guardé {} subtítulo y un .{}.|Guardé {} subtítulos y un .{}.", x.files.len(), e.to_string_lossy()),
+                    None => tn!("Guardé {} subtítulo.|Guardé {} subtítulos.", x.files.len()),
+                };
                 color = GREEN;
                 folder = Some(x.pack.clone().or(x.files.first().cloned()).unwrap_or(x.dir.clone()));
             }
@@ -260,28 +265,28 @@ pub fn actions(app: &mut App, ui: &mut Ui) {
             }
         }
     }
-    let room = if app.export.confirm.is_empty() { 300.0 } else { 330.0 };
+    let room = 380.0;
     ui.allocate_ui_with_layout(vec2((ui.available_width() - room).max(100.0), 40.0), Layout::left_to_right(Align::Center), |ui| {
-        ui.add(Label::new(RichText::new(&text).color(color)).truncate()).on_hover_text(&text);
+        ui.brief(RichText::new(&text).color(color)).tip(&text);
     });
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         if !app.export.confirm.is_empty() {
             let k = app.export.confirm.len();
-            if btn(Kind::Primary, &format!("Reemplazar {k}")).tall().show(ui).clicked() {
+            if btn(Kind::Primary, &tf!("Reemplazar {}", k)).tall().show(ui).clicked() {
                 app.start_export(true);
             }
-            if btn(Kind::Secondary, "Cancelar").tall().show(ui).clicked() {
+            if btn(Kind::Secondary, tr("Cancelar")).tall().show(ui).clicked() {
                 app.export.confirm.clear();
             }
             return;
         }
-        let t = if n > 1 { format!("Exportar {n} episodios") } else { "Exportar".into() };
+        let t = if n > 1 { tn!("Exportar {} episodio|Exportar {} episodios", n) } else { tr("Exportar").into() };
         let kind = if folder.is_some() { Kind::Secondary } else { Kind::Primary };
         if btn(kind, &t).icon(Icon::Save).tall().enabled(n > 0 && !app.export.busy).show(ui).clicked() {
             app.start_export(false);
         }
         if let Some(f) = folder {
-            if btn(Kind::Primary, "Abrir carpeta").icon(Icon::Folder).tall().show(ui).clicked() {
+            if btn(Kind::Primary, tr("Abrir carpeta")).icon(Icon::Folder).tall().show(ui).clicked() {
                 open_folder(&f);
             }
         }

@@ -1,5 +1,7 @@
 //! Idiomas: los siete a los que se traduce y aquellos desde los que se parte.
 
+use crate::i18n::mark;
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Lang {
     pub code: &'static str,
@@ -15,13 +17,13 @@ pub struct Lang {
 }
 
 pub const LANGS: [Lang; 7] = [
-    Lang { code: "es-419", label: "Español latino", target: "español latinoamericano neutro", english: "neutral Latin American Spanish", tag: "es", rtl: false },
-    Lang { code: "es-ES", label: "Español (España)", target: "español de España (castellano)", english: "European Spanish", tag: "es-ES", rtl: false },
-    Lang { code: "pt-BR", label: "Português (Brasil)", target: "português do Brasil", english: "Brazilian Portuguese", tag: "pt-BR", rtl: false },
-    Lang { code: "fr", label: "Français", target: "francés", english: "French", tag: "fr", rtl: false },
-    Lang { code: "ar", label: "العربية", target: "árabe estándar moderno (fusha)", english: "Modern Standard Arabic", tag: "ar", rtl: true },
-    Lang { code: "it", label: "Italiano", target: "italiano", english: "Italian", tag: "it", rtl: false },
-    Lang { code: "de", label: "Deutsch", target: "alemán", english: "German", tag: "de", rtl: false },
+    Lang { code: "es-419", label: "Español latino", target: mark("español latinoamericano neutro"), english: "neutral Latin American Spanish", tag: "es", rtl: false },
+    Lang { code: "es-ES", label: "Español (España)", target: mark("español de España (castellano)"), english: "European Spanish", tag: "es-ES", rtl: false },
+    Lang { code: "pt-BR", label: "Português (Brasil)", target: mark("português do Brasil"), english: "Brazilian Portuguese", tag: "pt-BR", rtl: false },
+    Lang { code: "fr", label: "Français", target: mark("francés"), english: "French", tag: "fr", rtl: false },
+    Lang { code: "ar", label: "العربية", target: mark("árabe estándar moderno (fusha)"), english: "Modern Standard Arabic", tag: "ar", rtl: true },
+    Lang { code: "it", label: "Italiano", target: mark("italiano"), english: "Italian", tag: "it", rtl: false },
+    Lang { code: "de", label: "Deutsch", target: mark("alemán"), english: "German", tag: "de", rtl: false },
 ];
 
 impl Lang {

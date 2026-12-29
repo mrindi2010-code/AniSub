@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::glossary::Glossary;
+use crate::i18n::tr;
 use crate::lang::{Lang, Source, Voice, LANGS};
 
 /// Qué líneas de un .ass se traducen.
@@ -43,8 +44,8 @@ pub enum TranslateError {
 impl std::fmt::Display for TranslateError {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            TranslateError::Unreachable(e) => write!(f, "Ollama no responde: {e}"),
-            TranslateError::Rejected(e) => write!(f, "Ollama rechazó la petición: {e}"),
+            TranslateError::Unreachable(e) => f.write_str(&crate::tf!("Ollama no responde: {}", e)),
+            TranslateError::Rejected(e) => f.write_str(&crate::tf!("Ollama rechazó la petición: {}", e)),
             TranslateError::BadOutput(e) => f.write_str(e),
         }
     }
@@ -295,7 +296,7 @@ impl Translator {
                 t = t[a.len_utf8()..t.len() - b.len_utf8()].trim().to_string();
             }
         }
-        if t.is_empty() { Err(TranslateError::BadOutput("el modelo no contestó nada".into())) } else { Ok(t) }
+        if t.is_empty() { Err(TranslateError::BadOutput(tr("el modelo no contestó nada").into())) } else { Ok(t) }
     }
 
     /// Como `translate_batch`, con todo el contexto disponible y errores clasificados.
@@ -348,9 +349,9 @@ impl Translator {
         let text = self.generate(system, self.prompt(b), format.clone(), b.temperature.unwrap_or(0.2), num_ctx, (chars + n * 12 + 200) as u32, num_gpu)?;
         let bad = |e: String| TranslateError::BadOutput(e);
         let parsed: LinesOut = serde_json::from_str(text.trim())
-            .map_err(|_| bad("el modelo no devolvió el JSON esperado".into()))?;
+            .map_err(|_| bad(tr("el modelo no devolvió el JSON esperado").into()))?;
         if parsed.lines.len() != n {
-            return Err(bad(format!("el modelo devolvió {} líneas y esperaba {n}", parsed.lines.len())));
+            return Err(bad(crate::tf!("el modelo devolvió {} líneas y esperaba {}", parsed.lines.len(), n)));
         }
         Ok(parsed.lines)
     }
@@ -373,7 +374,7 @@ impl Translator {
             .send()
             .map_err(|e| {
                 if e.is_timeout() && !e.is_connect() {
-                    TranslateError::BadOutput("el modelo tardó demasiado".into())
+                    TranslateError::BadOutput(tr("el modelo tardó demasiado").into())
                 } else {
                     TranslateError::Unreachable(e.without_url().to_string())
                 }
@@ -387,7 +388,7 @@ impl Translator {
                 .unwrap_or_else(|| status.to_string());
             return Err(refused(msg));
         }
-        let body: GenResp = resp.json().map_err(|_| TranslateError::BadOutput("respuesta de Ollama ilegible".into()))?;
+        let body: GenResp = resp.json().map_err(|_| TranslateError::BadOutput(tr("respuesta de Ollama ilegible").into()))?;
         Ok(body.response)
     }
 
@@ -400,22 +401,22 @@ impl Translator {
             .timeout(Duration::from_secs(24 * 3600))
             .json(&json!({"model": self.model, "stream": true}))
             .send()
-            .context("Ollama no responde")?
+            .context(tr("Ollama no responde"))?
             .error_for_status()
-            .context("Ollama no pudo descargar el modelo")?;
+            .context(tr("Ollama no pudo descargar el modelo"))?;
         let mut ok = false;
         for line in std::io::BufReader::new(resp).lines() {
             if cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err(crate::media::Cancelled.into());
             }
-            let v: Value = serde_json::from_str(&line.context("se cortó la descarga del modelo")?)?;
+            let v: Value = serde_json::from_str(&line.context(tr("se cortó la descarga del modelo"))?)?;
             if let Some(e) = v["error"].as_str() {
-                anyhow::bail!("Ollama no pudo descargar el modelo: {e}");
+                anyhow::bail!(crate::tf!("Ollama no pudo descargar el modelo: {}", e));
             }
             ok = v["status"] == "success";
             on(v["completed"].as_u64().unwrap_or(0), v["total"].as_u64().unwrap_or(0));
         }
-        anyhow::ensure!(ok, "la descarga del modelo no terminó");
+        anyhow::ensure!(ok, tr("la descarga del modelo no terminó"));
         Ok(())
     }
 
@@ -424,11 +425,11 @@ impl Translator {
             .get(format!("{}/api/tags", self.base_url))
             .timeout(Duration::from_secs(8))
             .send()
-            .context("Ollama no responde")?
+            .context(tr("Ollama no responde"))?
             .error_for_status()
-            .context("Ollama respondió con error")?
+            .context(tr("Ollama respondió con error"))?
             .json()
-            .context("No pude leer la lista de modelos de Ollama")
+            .context(tr("No pude leer la lista de modelos de Ollama"))
     }
 
     /// Comprueba que Ollama responde y devuelve los nombres de sus modelos.
@@ -455,7 +456,7 @@ const ARABIC_TOO: &str =
 fn refused(msg: String) -> TranslateError {
     let m = msg.to_lowercase();
     if ["repeat limit", "prediction aborted", "repeating"].iter().any(|k| m.contains(k)) {
-        TranslateError::BadOutput("el modelo se quedó repitiendo lo mismo".into())
+        TranslateError::BadOutput(tr("el modelo se quedó repitiendo lo mismo").into())
     } else {
         TranslateError::Rejected(msg)
     }

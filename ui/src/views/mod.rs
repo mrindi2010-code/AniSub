@@ -10,11 +10,12 @@ mod review;
 mod style;
 
 use eframe::egui::{
-    self, pos2, vec2, Align, CentralPanel, Color32, ComboBox, CornerRadius, Frame, Label, Layout, Margin, Panel, Rect,
+    self, pos2, vec2, Align, CentralPanel, Color32, ComboBox, CornerRadius, Frame, Layout, Margin, Panel, Rect,
     RichText, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo,
 };
 
-use anisub_core::LANGS;
+use anisub_core::i18n::{decimal, thousands, tr, SPEECHES};
+use anisub_core::{tf, tn, LANGS};
 
 use crate::art::{portrait, emblem, stand, Pose};
 use crate::app::{App, Episode, Ollama, Stage, Step};
@@ -95,7 +96,7 @@ pub fn draw(app: &mut App, root: &mut Ui, frame: &eframe::Frame) {
         let c = r.center() - vec2(0.0, 40.0);
         sigil(&p, c, 150.0, root.input(|i| i.time) as f32 * 0.25, 1.0, pal().accent_hot);
         hero(&p, app, Pose::Happy, c + vec2(0.0, 120.0), 250.0, 380.0);
-        p.text(c + vec2(0.0, 176.0), egui::Align2::CENTER_CENTER, "Suelta para agregarlos", display(26.0), TEXT);
+        write(&p, c + vec2(0.0, 176.0), egui::Align2::CENTER_CENTER, tr("Suelta para agregarlos"), display(26.0), TEXT);
         root.ctx().request_repaint_after(std::time::Duration::from_millis(33));
     }
 }
@@ -104,20 +105,8 @@ fn dialog(frame: &eframe::Frame) -> rfd::FileDialog {
     rfd::FileDialog::new().set_parent(frame)
 }
 
-fn thousands(n: usize) -> String {
-    let mut s = n.to_string();
-    if n >= 10_000 {
-        s.insert(s.len() - 3, '\u{202f}');
-    }
-    s
-}
-
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{} {}", thousands(n), if n == 1 { one } else { many })
-}
-
 fn size(bytes: u64) -> String {
-    if bytes >= 1_000_000_000 { format!("{:.1} GB", bytes as f64 / 1e9) } else { format!("{} MB", bytes / 1_000_000) }
+    if bytes >= 1_000_000_000 { format!("{} GB", decimal(bytes as f64 / 1e9, 1)) } else { format!("{} MB", bytes / 1_000_000) }
 }
 
 /// 00:12:34 o 12:34.
@@ -129,10 +118,9 @@ fn clock(ms: u64) -> String {
 fn roughly(d: std::time::Duration) -> String {
     let m = (d.as_secs_f64() / 60.0).round() as u64;
     match m {
-        0 => "Queda menos de un minuto".into(),
-        1 => "Queda 1 minuto".into(),
-        2..=59 => format!("Quedan unos {m} minutos"),
-        _ => format!("Quedan unas {} h {:02} min", m / 60, m % 60),
+        0 => tr("Queda menos de un minuto").into(),
+        1..=59 => tn!("Queda {} minuto|Quedan unos {} minutos", m as usize),
+        _ => tf!("Quedan unas {} h {} min", m / 60, format!("{:02}", m % 60)),
     }
 }
 
@@ -157,14 +145,14 @@ pub fn top_height(app: &App) -> f32 {
 /// La cara del personaje, o el sombrero. Un clic lleva a cambiarlo.
 fn logo(app: &mut App, ui: &mut Ui, r: Rect) {
     let resp = ui.allocate_rect(r, Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, "Plantillas"));
+    resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, tr("Plantillas")));
     let p = ui.painter();
     let layers = app.layers(crate::layers::Scene::Icon, r.size(), Pose::Home);
     crate::layers::icon(p, r, &layers, &app.art);
     if resp.hovered() || resp.has_focus() {
         p.rect_stroke(r, CornerRadius::same((r.width() * crate::layers::ROUND) as u8), Stroke::new(1.5, pal().gold), StrokeKind::Outside);
     }
-    if resp.on_hover_text("Tu personaje y tus plantillas").clicked() {
+    if resp.tip(tr("Tu personaje y tus plantillas")).clicked() {
         app.step = Step::Style;
     }
 }
@@ -176,14 +164,13 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), crate::theme::title(now.title_size), TEXT);
     job.wrap = egui::text::TextWrapping::truncate_at_width(260.0);
     let (title, side) = (ui.painter().layout_job(job), now.icon_size);
-    let wide = ui.available_width() - (title.size().x - 66.0).max(0.0) - (side - 42.0) > 1090.0;
     ui.horizontal_centered(|ui| {
         let r = Rect::from_center_size(pos2(ui.cursor().left() + side / 2.0, ui.max_rect().center().y), Vec2::splat(side));
         logo(app, ui, r);
         ui.add_space(2.0);
         let (at, _) = ui.allocate_exact_size(vec2(title.size().x, 42.0), Sense::hover());
         ui.painter().galley(pos2(at.left(), at.center().y - title.size().y / 2.0), title.clone(), TEXT);
-        ui.add_space(if wide { 18.0 } else { 6.0 });
+        ui.add_space(8.0);
 
         let ready = app.eps.iter().any(Episode::usable);
         let translated = app.eps.iter().any(|e| e.done() > 0);
@@ -194,23 +181,43 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
         let steps = [Step::Episodes, Step::Translate, Step::Review, Step::Export, Step::Glossary, Step::Style, Step::Engine];
         let tab = |k: usize, icon, text, badge, enabled, why| Tab { icon, text, badge, on: app.step == steps[k], enabled, why };
         let tabs = [
-            tab(0, Icon::Film, "Episodios", some(app.eps.len()), true, ""),
-            tab(1, Icon::Spark, "Traducir", pct, ready, "Primero agrega un episodio"),
-            tab(2, Icon::Text, "Revisar", some(bad), translated, "Primero traduce un episodio"),
-            tab(3, Icon::Save, "Exportar", String::new(), translated, "Primero traduce un episodio"),
-            tab(4, Icon::Book, "Glosario", String::new(), true, ""),
-            tab(5, Icon::Brush, "Plantillas", String::new(), true, ""),
-            tab(6, Icon::Gear, "Motor", alert, true, ""),
+            tab(0, Icon::Film, tr("Episodios"), some(app.eps.len()), true, ""),
+            tab(1, Icon::Spark, tr("Traducir"), pct, ready, tr("Primero agrega un episodio")),
+            tab(2, Icon::Text, tr("Revisar"), some(bad), translated, tr("Primero traduce un episodio")),
+            tab(3, Icon::Save, tr("Exportar"), String::new(), translated, tr("Primero traduce un episodio")),
+            tab(4, Icon::Book, tr("Glosario"), String::new(), true, ""),
+            tab(5, Icon::Brush, tr("Plantillas"), String::new(), true, ""),
+            tab(6, Icon::Gear, tr("Motor"), alert, true, ""),
         ];
-        if let Some(k) = nav(ui, &tabs, !wide) {
+        // A la derecha quedan el idioma de la app y el de los subtítulos.
+        if let Some(k) = nav(ui, &tabs, ui.available_width() - LANG_WIDTH - 54.0) {
             app.step = steps[k];
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            speech_menu(app, ui);
             lang_combo(app, ui);
             if ui.available_width() > 90.0 {
-                ui.label(small("Traducir a"));
+                ui.say(small(tr("Traducir a")));
             }
         });
+    });
+}
+
+const LANG_WIDTH: f32 = 168.0;
+
+/// El idioma de la propia app. Los nombres van cada uno en el suyo: quien no entienda lo que ve
+/// tiene que poder encontrar el que habla.
+fn speech_menu(app: &mut App, ui: &mut Ui) {
+    let now = anisub_core::i18n::now();
+    let button = icon_btn(ui, Icon::Globe, &tf!("Idioma de la app: {}", now.label));
+    egui::Popup::menu(&button).show(|ui| {
+        ui.set_min_width(130.0);
+        for s in &SPEECHES {
+            if ui.selectable_label(s == now, plain(ui, s.label)).clicked() {
+                app.speak(s.code);
+                ui.close();
+            }
+        }
     });
 }
 
@@ -218,9 +225,10 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
 fn lang_combo(app: &mut App, ui: &mut Ui) {
     let mut code = app.set.lang.clone();
     ui.add_enabled_ui(app.run.is_none(), |ui| {
-        ComboBox::from_id_salt("lang").height(LIST).width(168.0).selected_text(RichText::new(app.lang().label).font(bold(BODY))).show_ui(ui, |ui| {
+        ComboBox::from_id_salt("lang").height(LIST).width(LANG_WIDTH).selected_text(plain(ui, RichText::new(app.lang().label).font(bold(BODY)))).show_ui(ui, |ui| {
             for l in &LANGS {
-                ui.selectable_value(&mut code, l.code.to_string(), l.label);
+                let name = plain(ui, l.label);
+                ui.selectable_value(&mut code, l.code.to_string(), name);
             }
         });
     });
@@ -235,8 +243,8 @@ fn needs(app: &mut App, ui: &mut Ui) {
         return;
     }
     if matches!(app.ollama, Ollama::Off) && app.ollama_there {
-        let text = if app.opening { "Abriendo Ollama…" } else { "Ollama, el motor que traduce en tu PC, está apagado." };
-        if notice(ui, WARN, Icon::Spark, text, Some(("Encender", !app.opening))) {
+        let text = if app.opening { tr("Abriendo Ollama…") } else { tr("Ollama, el motor que traduce en tu PC, está apagado.") };
+        if notice(ui, WARN, Icon::Spark, text, Some((tr("Encender"), !app.opening))) {
             app.open_ollama();
         }
         ui.add_space(8.0);
@@ -247,8 +255,8 @@ fn needs(app: &mut App, ui: &mut Ui) {
         return;
     }
     let names: Vec<String> = parts.iter().map(part_name).collect();
-    let text = format!("Falta instalar {}. Lo hago yo: {} de descarga, una sola vez.", join(&names), size(parts.iter().map(part_size).sum()));
-    if notice(ui, WARN, Icon::Download, &text, Some(("Instalar todo", true))) {
+    let text = tf!("Falta instalar {}. Lo hago yo: {} de descarga, una sola vez.", join(&names), size(parts.iter().map(part_size).sum()));
+    if notice(ui, WARN, Icon::Download, &text, Some((tr("Instalar todo"), true))) {
         app.install(parts);
     }
     ui.add_space(8.0);
@@ -258,16 +266,16 @@ fn join(v: &[String]) -> String {
     match v {
         [] => String::new(),
         [a] => a.clone(),
-        [rest @ .., last] => format!("{} y {last}", rest.join(", ")),
+        [rest @ .., last] => tf!("{} y {}", rest.join(", "), last),
     }
 }
 
 fn part_name(p: &Part) -> String {
     match p {
-        Part::Ffmpeg => "ffmpeg (lee los videos)".into(),
-        Part::Ollama => "Ollama (el motor)".into(),
+        Part::Ffmpeg => tr("ffmpeg (lee los videos)").into(),
+        Part::Ollama => tr("Ollama (el motor)").into(),
         Part::Model(m) => anisub_core::engine::CHOICES.iter().find(|c| c.name == m).map_or(m.clone(), |c| c.title.to_string()),
-        Part::Listener => "el reconocedor de voz".into(),
+        Part::Listener => tr("el reconocedor de voz").into(),
     }
 }
 
@@ -287,20 +295,21 @@ fn setup_progress(app: &mut App, ui: &mut Ui) {
         ui.set_width(ui.available_width());
         let stopping = d.cancel.load(std::sync::atomic::Ordering::Relaxed);
         ui.horizontal(|ui| {
-            let what = d.queue.first().map(part_name).unwrap_or("los últimos detalles".into());
-            ui.label(RichText::new(format!("Instalando {what}")).font(bold(BODY)));
+            let what = d.queue.first().map(part_name).unwrap_or(tr("los últimos detalles").into());
+            ui.say(RichText::new(tf!("Instalando {}", what)).font(bold(BODY)));
             let more = d.queue.len().saturating_sub(1);
-            ui.label(muted(if stopping {
-                "Parando…".to_string()
+            ui.say(muted(if stopping {
+                tr("Parando…").to_string()
             } else if d.unpacking {
-                "Colocando los archivos…".into()
+                tr("Colocando los archivos…").into()
             } else if d.total == 0 {
-                "Conectando…".into()
+                tr("Conectando…").into()
             } else {
-                format!("{} de {}{}", size(d.done), size(d.total), if more > 0 { format!(", y luego {more} más") } else { String::new() })
+                let now = tf!("{} de {}", size(d.done), size(d.total));
+                if more > 0 { tf!("{}, y luego {} más", now, more) } else { now }
             }));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                stop = btn(Kind::Ghost, "Cancelar").enabled(!stopping).show(ui).clicked();
+                stop = btn(Kind::Ghost, tr("Cancelar")).enabled(!stopping).show(ui).clicked();
             });
         });
         bar(ui, ui.available_width(), (d.total > 0 && !d.unpacking).then(|| d.done as f32 / d.total as f32));
@@ -331,43 +340,40 @@ fn poster(p: &egui::Painter, r: Rect, e: &Episode, round: CornerRadius) {
     }
 }
 
-/// Estado de un episodio en pocas palabras.
-fn state(app: &App, e: &Episode) -> (String, Color32) {
+/// Estado de un episodio en pocas palabras. En la lista lateral, `short`, hay menos sitio.
+fn state(app: &App, e: &Episode, short: bool) -> (String, Color32) {
     let (done, total) = (e.done(), e.items.len());
     if let Some(r) = app.run.as_ref().filter(|r| r.current == Some(e.id)) {
         return match r.phase {
-            Phase::Starting => ("Preparando…".into(), pal().gold),
-            Phase::Listening => ("Escuchando el audio".into(), pal().gold),
-            Phase::Voices => ("Reconociendo las voces".into(), pal().gold),
-            Phase::Translating => (format!("{:.0} % traducido", done as f32 * 100.0 / total.max(1) as f32), pal().gold),
+            Phase::Starting => (tr("Preparando…").into(), pal().gold),
+            Phase::Listening => (tr("Escuchando el audio").into(), pal().gold),
+            Phase::Voices => (tr("Reconociendo las voces").into(), pal().gold),
+            Phase::Translating => (tf!("{} % traducido", done * 100 / total.max(1)), pal().gold),
         };
     }
     if app.run.as_ref().is_some_and(|r| r.queue.contains(&e.id)) {
-        return ("En espera".into(), MUTED);
+        return (tr("En espera").into(), MUTED);
     }
     match &e.stage {
-        Stage::Reading => ("Leyendo…".into(), MUTED),
-        Stage::NeedsFfmpeg => ("Falta ffmpeg".into(), WARN),
+        Stage::Reading => (tr("Leyendo…").into(), MUTED),
+        Stage::NeedsFfmpeg => (tr("Falta ffmpeg").into(), WARN),
         Stage::Unusable(w) => (w.clone(), pal().ember),
-        Stage::Silent(_) => ("Sin subtítulos: lo escucharé".into(), pal().ember),
-        Stage::Ready if done == 0 => (plural(total, "línea", "líneas"), MUTED),
-        Stage::Ready if done < total => (format!("{} de {total} líneas", thousands(done)), pal().gold),
+        Stage::Silent(_) if short => (tr("De oído").into(), pal().ember),
+        Stage::Silent(_) => (tr("Sin subtítulos: lo escucharé").into(), pal().ember),
+        Stage::Ready if done == 0 => (tn!("{} línea|{} líneas", total), MUTED),
+        Stage::Ready if done < total && short => (tf!("{} de {}", thousands(done), thousands(total)), pal().gold),
+        Stage::Ready if done < total => (tf!("{} de {} líneas", thousands(done), thousands(total)), pal().gold),
         Stage::Ready => match e.issues() {
-            0 => ("Traducido".into(), GREEN),
-            n => (format!("Traducido, {n} por revisar"), pal().ember),
+            0 => (tr("Traducido").into(), GREEN),
+            n if short => (tf!("{} por revisar", n), pal().ember),
+            n => (tf!("Traducido, {} por revisar", n), pal().ember),
         },
     }
 }
 
-/// Lo mismo para la lista lateral, donde hay menos sitio.
-fn short_state(app: &App, e: &Episode) -> (String, Color32) {
-    let (s, c) = state(app, e);
-    (s.replace("Traducido, ", "").replace("Sin subtítulos: lo escucharé", "De oído").replace(" líneas", if e.done() > 0 { "" } else { " líneas" }), c)
-}
-
 fn side_list(app: &mut App, ui: &mut Ui) {
     let series = app.series_name();
-    ui.add(Label::new(RichText::new(if series.is_empty() { "Episodios" } else { &series }).font(bold(BODY))).truncate());
+    ui.brief(RichText::new(if series.is_empty() { tr("Episodios") } else { &series }).font(bold(BODY)));
     ui.add_space(2.0);
     let names = app.short_names();
     let (mut pick, mut toggle): (Option<Id>, Option<Id>) = (None, None);
@@ -392,21 +398,21 @@ fn side_list(app: &mut App, ui: &mut Ui) {
             if e.usable() {
                 let c = Rect::from_center_size(pos2(rect.left() + 19.0, rect.center().y), Vec2::splat(18.0));
                 let cr = ui.interact(c.expand(6.0), ui.scope_id().with(("on", e.id)), Sense::click());
-                cr.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, e.on, format!("Incluir {name}")));
+                cr.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, e.on, tf!("Incluir {}", name)));
                 if cr.clicked() {
                     toggle = Some(e.id);
                 }
                 check_box(p, c, e.on, cr.hovered() || cr.has_focus());
-                cr.on_hover_text("Incluir al traducir y exportar");
+                cr.tip(tr("Incluir al traducir y exportar"));
             }
             let pic = Rect::from_min_size(pos2(rect.left() + 37.0, rect.center().y - 19.0), vec2(68.0, 38.0));
             poster(p, pic, e, CornerRadius::same(6));
             let x = pic.right() + 10.0;
             let col = |y: f32, h: f32| Rect::from_min_max(pos2(x, rect.top() + y), pos2(rect.right() - 8.0, rect.top() + y + h));
-            let (sub, color) = short_state(app, e);
+            let (sub, color) = state(app, e, true);
             clipped(ui, col(9.0, 20.0), name, bold(BODY), TEXT, 1);
             clipped(ui, col(28.0, 17.0), &sub, font(SMALL), color, 1);
-            resp.on_hover_text(&e.name);
+            resp.tip(&e.name);
         }
     });
     if let Some(e) = toggle.and_then(|id| app.ep_mut(id)) {
@@ -427,14 +433,14 @@ fn frame_box(app: &App, ui: &mut Ui, w: f32) {
         cover(p, rect, t, round, Color32::from_gray(70));
     }
     let note = |t: &str| {
-        let g = p.layout(t.into(), font(SMALL), MUTED, rect.width() - 40.0);
+        let g = block(p, t, font(SMALL), MUTED, rect.width() - 40.0);
         p.galley(rect.center() - g.size() / 2.0, g, MUTED);
     };
     match (&app.preview.tex, &app.preview.error) {
-        _ if !app.ffmpeg => note("Instala ffmpeg en Motor para ver el fotograma."),
-        (_, Some(e)) => note(&format!("No pude dibujar este fotograma. {e}")),
+        _ if !app.ffmpeg => note(tr("Instala ffmpeg en Motor para ver el fotograma.")),
+        (_, Some(e)) => note(&tf!("No pude dibujar este fotograma. {}", e)),
         (Some(t), _) => cover(p, rect, t, round, Color32::WHITE),
-        _ => note("Cargando el fotograma…"),
+        _ => note(tr("Cargando el fotograma…")),
     }
     p.rect_stroke(rect, round, Stroke::new(1.0, pal().line), StrokeKind::Inside);
 }

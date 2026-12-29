@@ -7,10 +7,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
+use anisub_core::i18n::tr;
 use anisub_core::listen::{self, Listener};
 use anisub_core::media::{self, AudioTrack, Cancelled, InstallStep, MediaInfo, SubTrack, Tools};
 use anisub_core::pipeline::{self, Done, Options};
-use anisub_core::{engine, export, voice, Document, Format, Glossary, Item, Look, ModelInfo, Source, Translator, Voice};
+use anisub_core::{engine, export, tf, voice, Document, Format, Glossary, Item, Look, ModelInfo, Source, Translator, Voice};
 use anyhow::{Context as _, Result};
 use eframe::egui;
 
@@ -109,7 +110,7 @@ pub struct Bus {
     gone: Arc<Mutex<HashSet<Id>>>,
 }
 
-/// `{:#}` junta las causas; los errores internos ya vienen en español.
+/// `{:#}` junta las causas; los errores internos ya vienen en el idioma de la app.
 pub fn say(e: anyhow::Error) -> String {
     let s = format!("{e:#}");
     let mut c = s.chars();
@@ -181,8 +182,8 @@ impl Bus {
     pub fn pick_files(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
             let d = d
-                .set_title("Elige episodios o subtítulos")
-                .add_filter("Video y subtítulos", &["mkv", "mp4", "ass", "ssa", "srt", "vtt"]);
+                .set_title(tr("Elige episodios o subtítulos"))
+                .add_filter(tr("Video y subtítulos"), &["mkv", "mp4", "ass", "ssa", "srt", "vtt"]);
             if let Some(v) = d.pick_files() {
                 b.send(Msg::Files(v));
             }
@@ -191,7 +192,7 @@ impl Bus {
 
     pub fn pick_folder_of_episodes(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("Elige la carpeta de la serie").pick_folder() {
+            if let Some(p) = d.set_title(tr("Elige la carpeta de la serie")).pick_folder() {
                 b.send(Msg::Files(vec![p]));
             }
         });
@@ -199,7 +200,7 @@ impl Bus {
 
     pub fn pick_glossary(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("Elige un glosario").add_filter("Glosario", &["json"]).pick_file() {
+            if let Some(p) = d.set_title(tr("Elige un glosario")).add_filter(tr("Glosario"), &["json"]).pick_file() {
                 b.send(Msg::GlossaryFile(p));
             }
         });
@@ -207,7 +208,7 @@ impl Bus {
 
     pub fn pick_out_dir(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("¿Dónde guardo los subtítulos?").pick_folder() {
+            if let Some(p) = d.set_title(tr("¿Dónde guardo los subtítulos?")).pick_folder() {
                 b.send(Msg::OutDir(p));
             }
         });
@@ -231,7 +232,7 @@ impl Bus {
                     }
                 };
                 let r = if no_ollama && matches!(part, Part::Model(_)) {
-                    Err(anyhow::anyhow!("primero hace falta Ollama"))
+                    Err(anyhow::anyhow!(tr("primero hace falta Ollama")))
                 } else {
                     install(&part, &url, &cancel, &mut on)
                 };
@@ -256,7 +257,7 @@ impl Bus {
 
     pub fn pick_gguf(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("Elige tu modelo").add_filter("Modelo .gguf", &["gguf"]).pick_file() {
+            if let Some(p) = d.set_title(tr("Elige tu modelo")).add_filter(tr("Modelo .gguf"), &["gguf"]).pick_file() {
                 b.send(Msg::Gguf(p));
             }
         });
@@ -265,7 +266,7 @@ impl Bus {
     pub fn pick_modelfile(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
             // Un Modelfile no suele llevar extensión.
-            if let Some(p) = d.set_title("Elige su Modelfile").add_filter("Todos los archivos", &["*"]).pick_file() {
+            if let Some(p) = d.set_title(tr("Elige su Modelfile")).add_filter(tr("Todos los archivos"), &["*"]).pick_file() {
                 b.send(Msg::Modelfile(p));
             }
         });
@@ -284,7 +285,7 @@ impl Bus {
     /// Para el personaje. Quien la recibe decide en qué plantilla va.
     pub fn pick_art(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(v) = d.set_title("Elige imágenes de tu personaje").add_filter("Imágenes", &IMAGES).pick_files() {
+            if let Some(v) = d.set_title(tr("Elige imágenes de tu personaje")).add_filter(tr("Imágenes"), &IMAGES).pick_files() {
                 b.send(Msg::Files(v));
             }
         });
@@ -292,7 +293,7 @@ impl Bus {
 
     pub fn pick_sky(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("Elige una imagen de fondo").add_filter("Imágenes", &IMAGES).pick_file() {
+            if let Some(p) = d.set_title(tr("Elige una imagen de fondo")).add_filter(tr("Imágenes"), &IMAGES).pick_file() {
                 b.send(Msg::Sky(p));
             }
         });
@@ -313,16 +314,16 @@ impl Bus {
     pub fn pack_skin(&self, d: rfd::FileDialog, id: String, s: skins::Skin) {
         self.spawn(move |b| {
             let name: String = s.name.chars().map(|c| if "\\/:*?\"<>|".contains(c) { ' ' } else { c }).collect();
-            let d = d.set_title("Guardar la plantilla").add_filter("Plantilla de AniSub", &[skins::EXT]).set_file_name(format!("{}.{}", name.trim(), skins::EXT));
+            let d = d.set_title(tr("Guardar la plantilla")).add_filter(tr("Plantilla de AniSub"), &[skins::EXT]).set_file_name(format!("{}.{}", name.trim(), skins::EXT));
             if let Some(p) = d.save_file() {
-                b.send(Msg::Packed(skins::pack(&id, &s, &p).map(|_| format!("Guardada en {}", p.display()))));
+                b.send(Msg::Packed(skins::pack(&id, &s, &p).map(|_| tf!("Guardada en {}", p.display()))));
             }
         });
     }
 
     pub fn pick_skin(&self, d: rfd::FileDialog) {
         self.spawn(move |b| {
-            if let Some(p) = d.set_title("Abrir una plantilla").add_filter("Plantilla de AniSub", &[skins::EXT]).pick_file() {
+            if let Some(p) = d.set_title(tr("Abrir una plantilla")).add_filter(tr("Plantilla de AniSub"), &[skins::EXT]).pick_file() {
                 b.send(Msg::Unpacked(skins::unpack(&p)));
             }
         });
@@ -365,7 +366,7 @@ impl Bus {
 
     pub fn preview(&self, key: u64, video: Option<(PathBuf, f64)>, ass: String, size: (u32, u32)) {
         self.spawn(move |b| {
-            let r = Tools::find().context("falta ffmpeg").and_then(|t| {
+            let r = Tools::find().context(tr("falta ffmpeg")).and_then(|t| {
                 media::render_frame(&t, video.as_ref().map(|(p, s)| (p.as_path(), *s)), &ass, size)
             });
             b.send(Msg::Preview(key, r.map_err(say)));
@@ -428,19 +429,19 @@ pub struct Job {
 }
 
 /// Escuchar si hace falta, reconocer las voces y traducir.
-fn work(b: &Bus, tr: &mut Translator, mut job: Job, cancel: &AtomicBool) -> Result<()> {
+fn work(b: &Bus, to: &mut Translator, mut job: Job, cancel: &AtomicBool) -> Result<()> {
     let id = job.id;
     let tools = Tools::find();
     if job.text.is_none() {
         let (Some(tools), Some(video), Some(audio)) = (&tools, &job.video, &job.audio) else {
-            anyhow::bail!("{}: no tiene audio que escuchar", job.name);
+            anyhow::bail!(tf!("{}: no tiene audio que escuchar", job.name));
         };
-        let ear = Listener::find().context("falta instalar el reconocedor de voz")?;
+        let ear = Listener::find().context(tr("falta instalar el reconocedor de voz"))?;
         b.send(Msg::Phase(id, Phase::Listening, 0.0));
         // Los dos modelos no caben a la vez en una gráfica pequeña.
-        engine::unload(&tr.base_url, &tr.model);
+        engine::unload(&to.base_url, &to.model);
         let (doc, source) = ear
-            .transcribe(tools, video, audio, &tr.glossary, cancel, &mut |f| b.send(Msg::Phase(id, Phase::Listening, f)))
+            .transcribe(tools, video, audio, &to.glossary, cancel, &mut |f| b.send(Msg::Phase(id, Phase::Listening, f)))
             .with_context(|| job.name.clone())?;
         let _ = export::write(&heard_file(video, source), &doc.render_raw());
         job.source = source;
@@ -464,8 +465,8 @@ fn work(b: &Bus, tr: &mut Translator, mut job: Job, cancel: &AtomicBool) -> Resu
         }
     }
     b.send(Msg::Phase(id, Phase::Translating, 0.0));
-    tr.source = job.source;
-    pipeline::translate_items(tr, fmt, &items, Options::default(), cancel, &mut |i, d| {
+    to.source = job.source;
+    pipeline::translate_items(to, fmt, &items, Options::default(), cancel, &mut |i, d| {
         b.send(Msg::Line(id, i, d));
     })?;
     b.send(Msg::Finished(id));
@@ -638,8 +639,8 @@ fn intake(bus: &Bus, id: Id, path: &Path, pick: Pick) -> Result<()> {
         (_, Some(t), _) => bus.send(Msg::Loaded(id, Box::new(read_track(&tools, path, &t, id)?), Source::English)),
         // Sin subtítulos en inglés: se escucha.
         (_, _, Some(a)) => silent(bus, id, path, a),
-        _ if none => bus.send(Msg::Unusable(id, "Este video no trae subtítulos ni sonido.".into())),
-        _ => bus.send(Msg::Unusable(id, "No encontré subtítulos en inglés. Elige una pista si quieres usarla.".into())),
+        _ if none => bus.send(Msg::Unusable(id, tr("Este video no trae subtítulos ni sonido.").into())),
+        _ => bus.send(Msg::Unusable(id, tr("No encontré subtítulos en inglés. Elige una pista si quieres usarla.").into())),
     }
     Ok(())
 }

@@ -12,6 +12,7 @@ use anyhow::{bail, Context, Result};
 
 use crate::document::Document;
 use crate::glossary::Glossary;
+use crate::i18n::tr;
 use crate::lang::Source;
 use crate::media::{data_dir, download, nvidia_memory, quiet_command, run, AudioTrack, Cancelled, InstallStep, Tools};
 
@@ -103,7 +104,7 @@ impl Listener {
             let _ = std::fs::remove_file(&zip);
             r?;
         }
-        Listener::find().context("el reconocedor de voz no quedó instalado")
+        Listener::find().context(tr("el reconocedor de voz no quedó instalado"))
     }
 
     /// Escucha una pista y devuelve sus subtítulos y el idioma. `on` recibe de 0 a 1.
@@ -135,7 +136,7 @@ impl Listener {
         on: &mut dyn FnMut(f32),
     ) -> Result<(Document, Source)> {
         let wav = tmp.join("audio.wav");
-        let pcm = crate::voice::decode(tools, video, audio.index, cancel).context("no pude leer el audio del video")?;
+        let pcm = crate::voice::decode(tools, video, audio.index, cancel).context(tr("no pude leer el audio del video"))?;
         write_wav(&wav, &pcm)?;
         on(0.02);
         let source = match Source::from_code(&audio.language) {
@@ -153,7 +154,7 @@ impl Listener {
         let fast = self.exe.with_file_name("ggml-cuda.dll").is_file();
         let pieces = gather(&self.speech(&wav, cancel)?, if fast { 0 } else { 22_000 });
         if pieces.is_empty() {
-            bail!("no se oye a nadie hablar en este video");
+            bail!(tr("no se oye a nadie hablar en este video"));
         }
         on(0.04);
 
@@ -206,7 +207,7 @@ impl Listener {
         }
         let doc = Document::from_speech(&lines);
         if doc.items(&doc.default_scope()).is_empty() {
-            bail!("no se oye a nadie hablar en este video");
+            bail!(tr("no se oye a nadie hablar en este video"));
         }
         Ok((doc, source))
     }
@@ -215,7 +216,7 @@ impl Listener {
     fn speech(&self, wav: &Path, cancel: &AtomicBool) -> Result<Vec<(u64, u64)>> {
         let mut c = program(&self.pauses);
         c.arg("-vm").arg(&self.vad).arg("-f").arg(wav).args(["-vsd", "200", "-vp", "60", "-vmsd", "14"]);
-        let out = run(c, cancel).context("no pude buscar las pausas del audio")?;
+        let out = run(c, cancel).context(tr("no pude buscar las pausas del audio"))?;
         Ok(spans(&String::from_utf8_lossy(&out)))
     }
 
@@ -238,7 +239,7 @@ impl Listener {
 
 fn unpack(zip_path: &Path, dest: &Path) -> Result<()> {
     let mut zip = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(zip_path)?))
-        .context("el archivo descargado no es un .zip válido")?;
+        .context(tr("el archivo descargado no es un .zip válido"))?;
     let tmp = dest.join("bin.part");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp)?;
@@ -247,11 +248,11 @@ fn unpack(zip_path: &Path, dest: &Path) -> Result<()> {
         // Todo va junto en una sola carpeta; solo interesan el programa y sus librerías.
         let Some(name) = f.enclosed_name().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())) else { continue };
         if name.ends_with(".dll") || PROGRAMS.contains(&name.as_str()) {
-            std::io::copy(&mut f, &mut std::fs::File::create(tmp.join(&name))?).with_context(|| format!("no pude descomprimir {name}"))?;
+            std::io::copy(&mut f, &mut std::fs::File::create(tmp.join(&name))?).with_context(|| crate::tf!("no pude descomprimir {}", name))?;
         }
     }
     let _ = std::fs::remove_dir_all(dest.join("bin"));
-    std::fs::rename(&tmp, dest.join("bin")).context("no pude terminar la instalación")
+    std::fs::rename(&tmp, dest.join("bin")).context(tr("no pude terminar la instalación"))
 }
 
 fn write_wav(to: &Path, pcm: &[f32]) -> Result<()> {
@@ -268,7 +269,7 @@ fn write_wav(to: &Path, pcm: &[f32]) -> Result<()> {
     out.extend(b"data");
     out.extend(n.to_le_bytes());
     out.extend(pcm.iter().flat_map(|s| ((s * 32768.0).clamp(-32768.0, 32767.0) as i16).to_le_bytes()));
-    std::fs::write(to, out).context("no pude guardar el audio para escucharlo")
+    std::fs::write(to, out).context(tr("no pude guardar el audio para escucharlo"))
 }
 
 /// "Speech segment 0: start = 826.00, end = 937.00", en centésimas de segundo.
@@ -300,7 +301,7 @@ fn gather(speech: &[(u64, u64)], room: u64) -> Vec<(u64, u64)> {
 /// Ejecuta whisper contando los trozos que termina, y se detiene si se cancela.
 fn listen(mut c: std::process::Command, cancel: &AtomicBool, on: &mut dyn FnMut(usize)) -> Result<()> {
     c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
-    let mut child = c.spawn().context("no pude abrir el reconocedor de voz")?;
+    let mut child = c.spawn().context(tr("no pude abrir el reconocedor de voz"))?;
     let err = child.stderr.take().unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
     let reader = std::thread::spawn(move || {
@@ -333,7 +334,7 @@ fn listen(mut c: std::process::Command, cancel: &AtomicBool, on: &mut dyn FnMut(
     };
     let last = reader.join().unwrap_or_default();
     if !status.success() {
-        bail!("el reconocedor de voz falló: {last}");
+        bail!(crate::tf!("el reconocedor de voz falló: {}", last));
     }
     Ok(())
 }

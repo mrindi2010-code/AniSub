@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{bail, ensure, Context, Result};
 
+use crate::i18n::{mark, tr};
 use crate::media::{download, nvidia_memory, quiet_command, run, Cancelled, InstallStep};
 
 const SETUP_URL: &str = "https://ollama.com/download/OllamaSetup.exe";
@@ -26,31 +27,31 @@ pub const CHOICES: [Choice; 5] = [
         name: "translategemma:4b",
         title: "TranslateGemma 4B",
         bytes: 3_300_000_000,
-        why: "Hecho para traducir. Rápido y natural, incluso desde el japonés. Cabe en una gráfica de 4 GB.",
+        why: mark("Hecho para traducir. Rápido y natural, incluso desde el japonés. Cabe en una gráfica de 4 GB."),
     },
     Choice {
         name: "qwen2.5:7b-instruct",
         title: "Qwen 2.5 7B",
         bytes: 4_700_000_000,
-        why: "Obediente con el glosario, pero bastante más lento con 4 GB de gráfica.",
+        why: mark("Obediente con el glosario, pero bastante más lento con 4 GB de gráfica."),
     },
     Choice {
         name: "aya-expanse:8b",
         title: "Aya Expanse 8B",
         bytes: 5_100_000_000,
-        why: "Bueno en muchos idiomas, árabe incluido. Mejor con 6 GB de gráfica o más.",
+        why: mark("Bueno en muchos idiomas, árabe incluido. Mejor con 6 GB de gráfica o más."),
     },
     Choice {
         name: "gemma2:9b",
         title: "Gemma 2 9B",
         bytes: 5_400_000_000,
-        why: "Escribe muy bien. Pide unos 8 GB de gráfica para ir ligero.",
+        why: mark("Escribe muy bien. Pide unos 8 GB de gráfica para ir ligero."),
     },
     Choice {
         name: "translategemma:12b",
         title: "TranslateGemma 12B",
         bytes: 8_100_000_000,
-        why: "El mejor de la lista. Solo para gráficas de 10 GB o más.",
+        why: mark("El mejor de la lista. Solo para gráficas de 10 GB o más."),
     },
 ];
 
@@ -70,7 +71,7 @@ pub fn ollama_exe() -> Option<PathBuf> {
 pub struct NeedsRestart;
 impl std::fmt::Display for NeedsRestart {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("Ollama no arranca; reinicia el PC y prueba otra vez")
+        f.write_str(tr("Ollama no arranca; reinicia el PC y prueba otra vez"))
     }
 }
 impl std::error::Error for NeedsRestart {}
@@ -108,11 +109,11 @@ pub fn open(url: &str) -> Result<()> {
     if answers(url, Duration::ZERO) {
         return Ok(());
     }
-    let exe = ollama_exe().context("Ollama no está instalado")?;
+    let exe = ollama_exe().context(tr("Ollama no está instalado"))?;
     let path = path_with(exe.parent().unwrap_or(Path::new("")), &std::env::var_os("PATH").unwrap_or_default());
     let start = |mut c: Command| {
         c.env("PATH", &path).stdout(Stdio::null()).stderr(Stdio::null());
-        c.spawn().context("no pude abrir Ollama")
+        c.spawn().context(tr("no pude abrir Ollama"))
     };
     let tray = exe.with_file_name("ollama app.exe");
     if tray.is_file() {
@@ -205,10 +206,10 @@ impl Installed {
                 n.starts_with("unins") && n.ends_with(".exe")
             })
             .max()
-            .context("no encuentro el desinstalador de Ollama; quítalo desde Configuración > Aplicaciones")?;
+            .context(tr("no encuentro el desinstalador de Ollama; quítalo desde Configuración > Aplicaciones"))?;
         let mut c = quiet_command(&tool);
         c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]);
-        run(c, &AtomicBool::new(false)).context("el desinstalador de Ollama no terminó bien; no he borrado sus modelos")?;
+        run(c, &AtomicBool::new(false)).context(tr("el desinstalador de Ollama no terminó bien; no he borrado sus modelos"))?;
         // El desinstalador se copia a otro sitio y sigue un momento desde allí.
         let exe = self.app.join("ollama.exe");
         for _ in 0..120 {
@@ -217,7 +218,7 @@ impl Installed {
             }
             std::thread::sleep(Duration::from_millis(500));
         }
-        ensure!(!exe.exists(), "Ollama sigue instalado; no he borrado sus modelos");
+        ensure!(!exe.exists(), tr("Ollama sigue instalado; no he borrado sus modelos"));
         let mut left = Vec::new();
         let mut gone = |d: &Path| {
             // Algún archivo puede seguir en uso unos segundos.
@@ -239,7 +240,7 @@ impl Installed {
                 gone(&m.join(p));
             }
         }
-        ensure!(left.is_empty(), "no pude borrar del todo: {}", left.join(", "));
+        ensure!(left.is_empty(), crate::tf!("no pude borrar del todo: {}", left.join(", ")));
         Ok(())
     }
 }
@@ -250,11 +251,11 @@ pub fn install_ollama(url: &str, cancel: &AtomicBool, progress: &mut dyn FnMut(I
     download(SETUP_URL, &setup, None, cancel, &mut |done, total| progress(InstallStep::Download { done, total }))?;
     progress(InstallStep::Unpack);
     let result = (|| {
-        ensure!(signed_by_ollama(&setup), "el instalador descargado no lleva la firma de Ollama; no lo he ejecutado");
+        ensure!(signed_by_ollama(&setup), tr("el instalador descargado no lleva la firma de Ollama; no lo he ejecutado"));
         let mut c = quiet_command(&setup);
         c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]);
-        run(c, cancel).context("el instalador de Ollama no terminó bien")?;
-        ensure!(ollama_exe().is_some(), "Ollama no quedó instalado");
+        run(c, cancel).context(tr("el instalador de Ollama no terminó bien"))?;
+        ensure!(ollama_exe().is_some(), tr("Ollama no quedó instalado"));
         // Su instalador ya lo abre: abrirlo a la vez serían dos arrancando sobre los mismos archivos.
         if answers(url, Duration::from_secs(20)) {
             return Ok(());
@@ -321,17 +322,17 @@ fn modelfile(gguf: &Path, own: Option<&str>) -> String {
 /// Registra un .gguf propio en Ollama. `say` recibe lo que va haciendo.
 pub fn import(gguf: &Path, own: Option<&Path>, name: &str, cancel: &AtomicBool, say: &mut dyn FnMut(&str)) -> Result<String> {
     let mut magic = [0u8; 4];
-    std::fs::File::open(gguf).and_then(|mut f| f.read_exact(&mut magic)).with_context(|| format!("no pude leer {}", gguf.display()))?;
-    ensure!(&magic == b"GGUF", "ese archivo no es un modelo .gguf");
-    let own = own.map(|p| std::fs::read_to_string(p).with_context(|| format!("no pude leer {}", p.display()))).transpose()?;
-    let exe = ollama_exe().context("Ollama no está instalado")?;
+    std::fs::File::open(gguf).and_then(|mut f| f.read_exact(&mut magic)).with_context(|| crate::tf!("no pude leer {}", gguf.display()))?;
+    ensure!(&magic == b"GGUF", tr("ese archivo no es un modelo .gguf"));
+    let own = own.map(|p| std::fs::read_to_string(p).with_context(|| crate::tf!("no pude leer {}", p.display()))).transpose()?;
+    let exe = ollama_exe().context(tr("Ollama no está instalado"))?;
     let name = model_name(name);
     let file = std::env::temp_dir().join("AniSub").join(format!("Modelfile-{name}"));
     crate::export::write(&file, &modelfile(gguf, own.as_deref()))?;
     let mut c = quiet_command(&exe);
     c.arg("create").arg(&name).arg("-f").arg(&file);
     c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
-    let mut child = c.spawn().context("no pude abrir Ollama")?;
+    let mut child = c.spawn().context(tr("no pude abrir Ollama"))?;
     let err = child.stderr.take().unwrap();
     let (tx, rx) = std::sync::mpsc::channel::<String>();
     std::thread::spawn(move || {
@@ -366,7 +367,7 @@ pub fn import(gguf: &Path, own: Option<&Path>, name: &str, cancel: &AtomicBool, 
     let _ = std::fs::remove_file(&file);
     last = rx.iter().last().unwrap_or(last);
     if !status.success() {
-        bail!("Ollama no aceptó el modelo: {}", last.trim_start_matches("Error: "));
+        bail!(crate::tf!("Ollama no aceptó el modelo: {}", last.trim_start_matches("Error: ")));
     }
     Ok(name)
 }

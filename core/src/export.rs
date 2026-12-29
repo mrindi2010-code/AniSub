@@ -5,6 +5,7 @@ use std::sync::atomic::AtomicBool;
 
 use anyhow::{bail, Context, Result};
 
+use crate::i18n::tr;
 use crate::lang::Lang;
 use crate::media::{quiet_command, run};
 
@@ -29,7 +30,7 @@ pub fn output_path(source: &Path, dir: &Path, lang: &Lang, ext: &str) -> PathBuf
 
 /// Escribe el archivo completo o no lo toca: nunca deja uno a medias.
 pub fn write(path: &Path, text: &str) -> Result<()> {
-    let ctx = || format!("no pude guardar {}", path.display());
+    let ctx = || crate::tf!("no pude guardar {}", path.display());
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).with_context(ctx)?;
     }
@@ -51,7 +52,7 @@ pub fn find_rar() -> Option<PathBuf> {
 /// Empaqueta los archivos en `<base>.rar`, o en `<base>.zip` si no hay WinRAR.
 pub fn pack(files: &[PathBuf], base: &Path) -> Result<PathBuf> {
     if files.is_empty() {
-        bail!("no hay archivos que empaquetar");
+        bail!(tr("no hay archivos que empaquetar"));
     }
     let with = |ext: &str| {
         let mut p = base.as_os_str().to_owned();
@@ -64,7 +65,7 @@ pub fn pack(files: &[PathBuf], base: &Path) -> Result<PathBuf> {
             let _ = std::fs::remove_file(&tmp);
             let names: Vec<String> = files.iter().map(|f| f.to_string_lossy().into_owned()).collect();
             // La lista va en un archivo UTF-8: 26 rutas largas no caben cómodas en la línea de comandos.
-            std::fs::write(&list, names.join("\r\n")).context("no pude preparar el .rar")?;
+            std::fs::write(&list, names.join("\r\n")).context(tr("no pude preparar el .rar"))?;
             let mut c = quiet_command(&rar);
             let mut at = std::ffi::OsString::from("@");
             at.push(&list);
@@ -73,9 +74,9 @@ pub fn pack(files: &[PathBuf], base: &Path) -> Result<PathBuf> {
             let _ = std::fs::remove_file(&list);
             if let Err(e) = r {
                 let _ = std::fs::remove_file(&tmp);
-                return Err(e.context("WinRAR no pudo crear el .rar"));
+                return Err(e.context(tr("WinRAR no pudo crear el .rar")));
             }
-            std::fs::rename(&tmp, &out).with_context(|| format!("no pude guardar {}", out.display()))?;
+            std::fs::rename(&tmp, &out).with_context(|| crate::tf!("no pude guardar {}", out.display()))?;
             Ok(out)
         }
         None => {

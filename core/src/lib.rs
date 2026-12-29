@@ -11,6 +11,7 @@ pub mod document;
 pub mod export;
 pub mod engine;
 pub mod glossary;
+pub mod i18n;
 pub mod lang;
 pub mod latino;
 pub mod listen;

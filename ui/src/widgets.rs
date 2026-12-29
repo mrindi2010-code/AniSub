@@ -1,10 +1,13 @@
 //! Piezas propias: iconos trazados a mano (un solo grosor), botones, avisos, avance.
 
+use std::sync::Arc;
+
 use eframe::egui::{
-    self, pos2, vec2, Color32, CornerRadius, Frame, Margin, Painter, Pos2, Rect, Response, RichText, Role,
-    Sense, Shape, Stroke, StrokeKind, Ui, Vec2, WidgetInfo,
+    self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Frame, Galley, Margin, Painter, Pos2, Rect, Response,
+    RichText, Role, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, WidgetText,
 };
 
+use crate::bidi;
 use crate::theme::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -32,6 +35,7 @@ pub enum Icon {
     Brush,
     Eye,
     EyeOff,
+    Globe,
 }
 
 pub fn icon(p: &Painter, r: Rect, i: Icon, color: Color32) {
@@ -53,6 +57,12 @@ pub fn icon(p: &Painter, r: Rect, i: Icon, color: Color32) {
             if i == Icon::EyeOff {
                 line(&[(3.0, 13.0), (13.0, 3.0)]);
             }
+        }
+        Icon::Globe => {
+            let (c, k) = (at(8.0, 8.0), r.width() / 16.0);
+            p.circle_stroke(c, 6.2 * k, s);
+            p.add(Shape::ellipse_stroke(c, vec2(2.8, 6.2) * k, s));
+            line(&[(1.8, 8.0), (14.2, 8.0)]);
         }
         Icon::Brush => {
             line(&[(13.5, 2.5), (7.2, 8.8)]);
@@ -211,10 +221,108 @@ pub fn card_bg(p: &Painter, r: Rect) {
     p.rect(r, PANEL_RADIUS, pal().surface, Stroke::new(1.0, pal().line), StrokeKind::Inside);
 }
 
+/// Un texto en un solo renglón, listo para pintar.
+pub fn line(p: &Painter, text: impl Into<String>, f: FontId, color: Color32) -> Arc<Galley> {
+    let text = text.into();
+    if bidi::needed(&text) { bidi::lay(p, &text, &f, color, f32::INFINITY, 1, Align::Min) } else { p.layout_no_wrap(text, f, color) }
+}
+
+/// Un texto en los renglones que haga falta. El árabe se pega a la derecha.
+pub fn block(p: &Painter, text: impl Into<String>, f: FontId, color: Color32, width: f32) -> Arc<Galley> {
+    let text = text.into();
+    if bidi::needed(&text) { bidi::lay(p, &text, &f, color, width, usize::MAX, Align::Max) } else { p.layout(text, f, color, width) }
+}
+
+/// Un texto de un renglón, colocado respecto a un punto.
+pub fn write(p: &Painter, at: Pos2, align: Align2, text: impl Into<String>, f: FontId, color: Color32) {
+    let g = line(p, text, f, color);
+    p.galley(align.anchor_size(at, g.size()).min, g, color);
+}
+
+/// Etiquetas y ayudas que también saben de textos de derecha a izquierda.
+pub trait Say {
+    /// Como `label`.
+    fn say(&mut self, text: impl Into<RichText>) -> Response;
+    /// En los renglones que haga falta, aunque esté en una fila.
+    fn para(&mut self, text: impl Into<RichText>) -> Response;
+    /// En un renglón, recortado si no cabe.
+    fn brief(&mut self, text: impl Into<RichText>) -> Response;
+}
+
+fn rtl_label(ui: &mut Ui, text: RichText, width: f32, most: usize) -> Response {
+    let job = WidgetText::from(text).into_layout_job(ui.style(), egui::FontSelection::Default, Align::Center);
+    let f = &job.sections[0].format;
+    let g = bidi::lay(ui.painter(), &job.text, &f.font_id, f.color, f32::INFINITY, usize::MAX, Align::Min);
+    // Si cabe entero ocupa lo suyo, y el resto de la fila se coloca detrás.
+    let g = if g.size().x > width { bidi::lay(ui.painter(), &job.text, &f.font_id, f.color, width, most, Align::Max) } else { g };
+    let (r, resp) = ui.allocate_exact_size(g.size(), Sense::hover());
+    let (enabled, said) = (ui.is_enabled(), job.text.clone());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Label, enabled, &said));
+    ui.painter().galley(r.min, g, ui.visuals().text_color());
+    resp
+}
+
+impl Say for Ui {
+    fn say(&mut self, text: impl Into<RichText>) -> Response {
+        let text = text.into();
+        if !bidi::needed(text.text()) {
+            return self.label(text);
+        }
+        let w = if self.layout().is_horizontal() && !self.layout().main_wrap() { f32::INFINITY } else { self.available_width() };
+        rtl_label(self, text, w, usize::MAX)
+    }
+    fn para(&mut self, text: impl Into<RichText>) -> Response {
+        let text = text.into();
+        if !bidi::needed(text.text()) {
+            return self.add(egui::Label::new(text).wrap());
+        }
+        let w = self.available_width();
+        rtl_label(self, text, w, usize::MAX)
+    }
+    fn brief(&mut self, text: impl Into<RichText>) -> Response {
+        let text = text.into();
+        if !bidi::needed(text.text()) {
+            return self.add(egui::Label::new(text).truncate());
+        }
+        let w = self.available_width();
+        rtl_label(self, text, w, 1)
+    }
+}
+
+pub trait Tip {
+    /// Como `on_hover_text`.
+    fn tip(self, text: impl Into<String>) -> Response;
+}
+
+impl Tip for Response {
+    fn tip(self, text: impl Into<String>) -> Response {
+        let text = text.into();
+        if bidi::needed(&text) {
+            self.on_hover_ui(|ui| {
+                ui.set_max_width(ui.spacing().tooltip_width);
+                ui.para(text);
+            })
+        } else {
+            self.on_hover_text(text)
+        }
+    }
+}
+
+/// Un texto para lo que dibuja egui por su cuenta: listas, menús y casillas de escribir.
+pub fn plain(ui: &Ui, text: impl Into<RichText>) -> WidgetText {
+    let text = text.into();
+    if !bidi::needed(text.text()) {
+        return text.into();
+    }
+    let job = WidgetText::from(text).into_layout_job(ui.style(), egui::FontSelection::Default, Align::Center);
+    let f = &job.sections[0].format;
+    WidgetText::Galley(bidi::lay(ui.painter(), &job.text, &f.font_id, f.color, f32::INFINITY, 1, Align::Min))
+}
+
 /// Interruptor con texto y explicación.
 pub fn switch(ui: &mut Ui, on: &mut bool, text: &str, why: &str) -> Response {
     let w = ui.available_width();
-    let g = ui.painter().layout(why.into(), font(SMALL), MUTED, w - 58.0);
+    let g = block(ui.painter(), why, font(SMALL), MUTED, w - 58.0);
     let (r, mut resp) = ui.allocate_exact_size(vec2(w, 24.0 + g.size().y), Sense::click());
     if resp.clicked() {
         *on = !*on;
@@ -228,7 +336,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool, text: &str, why: &str) -> Response {
     focus_ring(p, track, &resp);
     p.rect(track, CornerRadius::same(11), pal().hover.lerp_to_gamma(pal().accent, t), Stroke::new(1.0, pal().line.lerp_to_gamma(pal().accent_hot, t)), StrokeKind::Inside);
     p.circle_filled(pos2(track.left() + 11.0 + 18.0 * t, track.center().y), 7.5, MUTED.lerp_to_gamma(pal().on_accent, t));
-    let h = p.layout_no_wrap(text.into(), bold(BODY), TEXT);
+    let h = line(p, text, bold(BODY), TEXT);
     p.galley(r.min + vec2(52.0, 1.0), h, TEXT);
     p.galley(r.min + vec2(52.0, 23.0), g, MUTED);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -239,7 +347,7 @@ pub fn section(ui: &mut Ui, text: &str) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(4.0, 18.0), Sense::hover());
         ui.painter().rect_filled(r, CornerRadius::same(2), pal().accent_hot);
-        ui.label(RichText::new(text).font(bold(HEAD)));
+        ui.say(RichText::new(text).font(bold(HEAD)));
     });
 }
 
@@ -259,7 +367,7 @@ pub fn cover(p: &Painter, r: Rect, tex: &impl crate::art::Sheet, round: CornerRa
 
 /// Casilla con texto.
 pub fn check(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
-    let g = ui.painter().layout_no_wrap(text.into(), font(BODY), Color32::PLACEHOLDER);
+    let g = line(ui.painter(), text, font(BODY), Color32::PLACEHOLDER);
     let (rect, mut resp) = ui.allocate_exact_size(vec2(g.size().x + 28.0, 30.0), Sense::click());
     if resp.clicked() {
         *on = !*on;
@@ -318,7 +426,7 @@ impl Btn<'_> {
 
     pub fn show(self, ui: &mut Ui) -> Response {
         let f = if self.kind == Kind::Primary { bold(BODY) } else { font(BODY) };
-        let galley = ui.painter().layout_no_wrap(self.text.to_owned(), f, Color32::PLACEHOLDER);
+        let galley = line(ui.painter(), self.text, f, Color32::PLACEHOLDER);
         let h = if self.tall { 42.0 } else { 34.0 };
         let pad = if self.kind == Kind::Ghost { 10.0 } else { 18.0 };
         let gap = if self.icon.is_some() && !self.text.is_empty() { 7.0 } else { 0.0 };
@@ -375,7 +483,7 @@ pub fn icon_btn(ui: &mut Ui, i: Icon, tip: &str) -> Response {
     }
     focus_ring(ui.painter(), rect, &resp);
     icon(ui.painter(), Rect::from_center_size(rect.center(), Vec2::splat(15.0)), i, if hot { TEXT } else { MUTED });
-    resp.on_hover_text(tip)
+    resp.tip(tip)
 }
 
 fn focus_ring(p: &Painter, rect: Rect, resp: &Response) {
@@ -393,29 +501,46 @@ pub struct Tab<'a> {
     pub why: &'a str,
 }
 
+/// Cuánto enseña la navegación, según el sitio que haya.
+#[derive(Clone, Copy, PartialEq)]
+enum Fit {
+    /// Icono y nombre.
+    Full,
+    /// Solo el nombre.
+    Names,
+    /// Solo el icono, y el nombre de la abierta.
+    Icons,
+}
+
 /// Navegación: una píldora con las secciones y la abierta encendida. Devuelve la pulsada.
-pub fn nav(ui: &mut Ui, tabs: &[Tab], compact: bool) -> Option<usize> {
+pub fn nav(ui: &mut Ui, tabs: &[Tab], room: f32) -> Option<usize> {
     const H: f32 = 44.0;
-    let lay = |t: &str, f: egui::FontId| ui.painter().layout_no_wrap(t.into(), f, Color32::PLACEHOLDER);
-    let made: Vec<_> = tabs
-        .iter()
-        .map(|t| {
-            let (g, b) = (lay(t.text, bold(BODY - 0.5)), lay(&t.badge, bold(SMALL - 1.0)));
-            let label = if compact && !t.on { 0.0 } else { g.size().x + 7.0 };
-            let badge = if t.badge.is_empty() { 0.0 } else { b.size().x + 6.0 };
-            let w = 17.0 + label + badge + 28.0;
-            (g, b, label, w)
-        })
-        .collect();
-    let total: f32 = made.iter().map(|m| m.3).sum::<f32>() + 8.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(total, H), Sense::hover());
+    let lay = |t: &str, f: FontId| line(ui.painter(), t, f, Color32::PLACEHOLDER);
+    let made: Vec<_> = tabs.iter().map(|t| (lay(t.text, bold(BODY - 0.5)), lay(&t.badge, bold(SMALL - 1.0)))).collect();
+    // Ancho del icono con su hueco, del nombre y del aviso de cada una.
+    let parts = |k: usize, fit: Fit| {
+        let (g, b) = &made[k];
+        let glyph = if fit == Fit::Names { 0.0 } else { 24.0 };
+        let name = if fit == Fit::Icons && !tabs[k].on { 0.0 } else { g.size().x };
+        let badge = if tabs[k].badge.is_empty() { 0.0 } else { b.size().x + 6.0 };
+        (glyph, name, badge)
+    };
+    let pad = |fit: Fit| if fit == Fit::Names { 24.0 } else { 28.0 };
+    let width = |k: usize, fit: Fit| {
+        let (glyph, name, badge) = parts(k, fit);
+        pad(fit) + glyph + name + badge - if name == 0.0 { 7.0 } else { 0.0 }
+    };
+    let total = |fit: Fit| (0..tabs.len()).map(|k| width(k, fit)).sum::<f32>() + 8.0;
+    let fit = [Fit::Full, Fit::Names].into_iter().find(|f| total(*f) <= room).unwrap_or(Fit::Icons);
+    let (rect, _) = ui.allocate_exact_size(vec2(total(fit), H), Sense::hover());
     let p = ui.painter().clone();
     paint_rect(&p, rect, H / 2.0, |q| pal().raised.lerp_to_gamma(pal().surface, (q.y - rect.top()) / H));
     p.rect_stroke(rect, CornerRadius::same(22), Stroke::new(1.0, pal().line), StrokeKind::Inside);
     let (mut x, mut hit) = (rect.left() + 4.0, None);
-    for (k, (t, (g, b, label, w))) in tabs.iter().zip(made).enumerate() {
-        let r = Rect::from_min_size(pos2(x, rect.top() + 4.0), vec2(w, H - 8.0));
-        x += w;
+    for (k, t) in tabs.iter().enumerate() {
+        let (glyph, name, _) = parts(k, fit);
+        let r = Rect::from_min_size(pos2(x, rect.top() + 4.0), vec2(width(k, fit), H - 8.0));
+        x += r.width();
         let resp = ui.interact(r, ui.scope_id().with(("nav", k)), if t.enabled { Sense::click() } else { Sense::hover() });
         resp.widget_info(|| WidgetInfo::selected(Role::Tab, t.enabled, t.on, t.text));
         let hot = t.enabled && (resp.hovered() || resp.has_focus());
@@ -426,12 +551,15 @@ pub fn nav(ui: &mut Ui, tabs: &[Tab], compact: bool) -> Option<usize> {
         }
         focus_ring(&p, r, &resp);
         let fg = if t.on { pal().on_accent } else if hot { TEXT } else if t.enabled { MUTED } else { MUTED.gamma_multiply(0.5) };
-        icon(&p, Rect::from_center_size(pos2(r.left() + 14.0 + 8.0, r.center().y), Vec2::splat(17.0)), t.icon, fg);
-        let mut tx = r.left() + 14.0 + 17.0 + 7.0;
-        if label > 0.0 {
-            let size = g.size();
-            p.galley(pos2(tx, r.center().y - size.y / 2.0), g, fg);
-            tx += size.x + 6.0;
+        let mut tx = r.left() + pad(fit) / 2.0;
+        if glyph > 0.0 {
+            icon(&p, Rect::from_center_size(pos2(tx + 8.0, r.center().y), Vec2::splat(17.0)), t.icon, fg);
+            tx += glyph;
+        }
+        let (g, b) = made[k].clone();
+        if name > 0.0 {
+            p.galley(pos2(tx, r.center().y - g.size().y / 2.0), g, fg);
+            tx += name + 6.0;
         }
         if !t.badge.is_empty() {
             p.galley(pos2(tx, r.center().y - b.size().y / 2.0), b, if t.on { pal().on_accent } else { pal().gold });
@@ -441,11 +569,11 @@ pub fn nav(ui: &mut Ui, tabs: &[Tab], compact: bool) -> Option<usize> {
         }
         if t.enabled {
             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-            if compact && !t.on {
-                resp.on_hover_text(t.text);
+            if name == 0.0 {
+                resp.tip(t.text);
             }
         } else {
-            resp.on_hover_text(t.why);
+            resp.tip(t.why);
         }
     }
     hit
@@ -505,11 +633,11 @@ pub fn notice(ui: &mut Ui, color: Color32, i: Icon, text: &str, action: Option<(
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
                 icon(ui.painter(), r, i, color);
-                let room = if let Some((t, _)) = action { t.chars().count() as f32 * 8.5 + 50.0 } else { 0.0 };
+                let room = action.map_or(0.0, |(t, _)| line(ui.painter(), t, font(BODY), color).size().x + 50.0);
                 let w = (ui.available_width() - room).max(120.0);
                 ui.allocate_ui_with_layout(vec2(w, 20.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                     ui.set_width(w);
-                    ui.add(egui::Label::new(text).wrap());
+                    ui.para(text);
                 });
                 if let Some((label, on)) = action {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -522,11 +650,21 @@ pub fn notice(ui: &mut Ui, color: Color32, i: Icon, text: &str, action: Option<(
 }
 
 /// Texto recortado con "…" dentro de un rectángulo, alineado a la izquierda y centrado.
-pub fn clipped(ui: &Ui, rect: Rect, text: &str, f: egui::FontId, color: Color32, rows: usize) {
+pub fn clipped(ui: &Ui, rect: Rect, text: &str, f: FontId, color: Color32, rows: usize) {
+    if bidi::needed(text) {
+        return clipped_rtl(ui, rect, text, f, color, rows, if rows > 1 { Align::Max } else { Align::Min });
+    }
     let mut job = egui::text::LayoutJob::simple(text.to_owned(), f, color, rect.width());
     job.wrap.max_rows = rows;
     job.wrap.break_anywhere = rows == 1;
     let g = ui.painter().layout_job(job);
+    let y = rect.center().y - g.size().y / 2.0;
+    ui.painter().with_clip_rect(rect.expand(1.0).intersect(ui.clip_rect())).galley(pos2(rect.left(), y), g, color);
+}
+
+/// Lo mismo para un texto que se lee de derecha a izquierda, pegado al lado que se diga.
+pub fn clipped_rtl(ui: &Ui, rect: Rect, text: &str, f: FontId, color: Color32, rows: usize, align: Align) {
+    let g = bidi::lay(ui.painter(), text, &f, color, rect.width(), rows, align);
     let y = rect.center().y - g.size().y / 2.0;
     ui.painter().with_clip_rect(rect.expand(1.0).intersect(ui.clip_rect())).galley(pos2(rect.left(), y), g, color);
 }
