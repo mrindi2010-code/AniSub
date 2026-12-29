@@ -6,7 +6,6 @@ Usa una carpeta de datos propia, episodios inventados y un Ollama de mentira que
 modelos tiene. También sirve de prueba: falla si la app no abre en algún idioma.
 """
 import ctypes
-import hashlib
 import http.server
 import json
 import os
@@ -140,6 +139,16 @@ def quieta(caja):
     return antes
 
 
+def encendida(barra):
+    """Dónde empieza la pestaña abierta: es la única roja."""
+    ancho, alto = barra.size
+    for x in range(ancho):
+        r, g, _ = barra.getpixel((x, alto // 2))
+        if r > 140 and g < 80:
+            return x // 6
+    return None
+
+
 def pulsar(x, y):
     user32.SetCursorPos(x, y)
     time.sleep(0.12)
@@ -175,9 +184,8 @@ def main():
         for a in range(165, 960, 24):
             pulsar(x + a, y + 36)
             user32.SetCursorPos(x + 600, y + 700)
-            barra = quieta((x + 150, y + 16, x + 960, y + 57)).convert("L").resize((100, 5)).point(lambda v: v // 40)
-            clave = hashlib.md5(barra.tobytes()).hexdigest()
-            if clave not in vistas and len(vistas) < len(SECCIONES):
+            clave = encendida(quieta((x + 150, y + 22, x + 960, y + 50)).convert("RGB"))
+            if clave is not None and clave not in vistas and len(vistas) < len(SECCIONES):
                 vistas.append(clave)
                 # El fotograma de la vista previa llega un poco después.
                 time.sleep(2)
