@@ -1,11 +1,11 @@
 # Pasa las pruebas y crea el instalador en Windows.
-# Al subir una etiqueta v0.0.0 deja además un borrador de la versión con el instalador dentro.
+# Cuando a main llega una versión nueva (la de Cargo.toml), deja además un borrador en Releases con el
+# instalador dentro. Solo se publica a mano.
 name: Instalador
 
 on:
   push:
     branches: [main, "claude/**"]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: ignore
 
   borrador:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [pruebas, instalador]
     runs-on: ubuntu-latest
     permissions:
@@ -78,8 +78,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: instalador
-          path: instalador-listo
-      # Si la versión ya está hecha (publicarla desde un borrador crea la etiqueta), no la toca.
-      - run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --title "AniSub ${GITHUB_REF_NAME#v}" --generate-notes instalador-listo/*.exe
+          path: listo
+      - name: Borrador de la versión
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          # Un borrador no sale con `gh release view`: se busca en la lista entera.
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' | grep -qx "v$version"; then
+            echo "La versión $version ya tiene su página: no se toca."
+          else
+            gh release create "v$version" --draft --target "$GITHUB_SHA" --title "AniSub $version" --generate-notes listo/*.exe
+          fi
