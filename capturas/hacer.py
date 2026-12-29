@@ -95,7 +95,9 @@ def ventana(proceso):
     def mirar(h, _):
         pid = wintypes.DWORD()
         user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
-        if pid.value == proceso.pid and user32.IsWindowVisible(h):
+        # La app tiene además una ventana invisible, sin tamaño, para recibir avisos.
+        izquierda, _, derecha, _ = marco(h)
+        if pid.value == proceso.pid and user32.IsWindowVisible(h) and derecha - izquierda > 600:
             hallada.append(h)
         return True
 
