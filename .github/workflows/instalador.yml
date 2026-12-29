@@ -52,14 +52,16 @@ jobs:
           name: instalador
           path: dist/instalador/*
           if-no-files-found: error
-      # Abre la app recién hecha en los siete idiomas: prueba que arranca y da las imágenes de los README.
+      # Abre la app recién hecha en los siete idiomas: prueba que arranca y da las imágenes de los
+      # README. Tarda unos minutos, así que solo se hace al lanzar la tarea a mano.
       - name: Capturas
+        if: github.event_name == 'workflow_dispatch'
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           pip install --quiet pillow
           python capturas\hacer.py dist\AniSub.exe dist\capturas
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: capturas
           path: dist/capturas

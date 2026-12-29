@@ -1,6 +1,6 @@
 """Saca las imágenes de los README: abre AniSub en cada idioma y recorre sus secciones.
 
-    python capturas/hacer.py dist/AniSub.exe <carpeta>        (solo en Windows; hace falta pillow)
+    python capturas/hacer.py dist/AniSub.exe <carpeta> [en,es]     (solo en Windows; hace falta pillow)
 
 Usa una carpeta de datos propia, episodios inventados y un Ollama de mentira que solo dice qué
 modelos tiene. También sirve de prueba: falla si la app no abre en algún idioma.
@@ -128,6 +128,18 @@ def dentro(h):
     return p.x, p.y
 
 
+def quieta(caja):
+    """Espera a que deje de cambiar lo que se ve ahí. Sin gráfica, la app tarda en dibujar."""
+    antes = None
+    for _ in range(30):
+        time.sleep(0.4)
+        ahora = ImageGrab.grab(caja)
+        if antes is not None and ahora.tobytes() == antes.tobytes():
+            return ahora
+        antes = ahora
+    return antes
+
+
 def pulsar(x, y):
     user32.SetCursorPos(x, y)
     time.sleep(0.12)
@@ -143,10 +155,12 @@ def main():
     casa = Path(tempfile.mkdtemp(prefix="anisub_capturas_"))
     entorno = dict(os.environ, LOCALAPPDATA=str(casa))
     subprocess.run([exe, "--instalar", "ffmpeg", "--idioma", "en"], env=entorno, check=True)
-    for idioma, destino in IDIOMAS.items():
+    pedidos = sys.argv[3].split(",") if len(sys.argv) > 3 else list(IDIOMAS)
+    for idioma in pedidos:
+        destino = IDIOMAS[idioma]
         archivos = preparar(casa, idioma, destino)
         (salida / idioma).mkdir(parents=True, exist_ok=True)
-        foto = lambda h, nombre: ImageGrab.grab(marco(h)).save(salida / idioma / f"{nombre}.png", optimize=True)
+        foto = lambda h, nombre: quieta(marco(h)).save(salida / idioma / f"{nombre}.png", optimize=True)
 
         app = subprocess.Popen([exe], env=entorno)
         foto(ventana(app), "inicio")
@@ -161,11 +175,12 @@ def main():
         for a in range(165, 960, 24):
             pulsar(x + a, y + 36)
             user32.SetCursorPos(x + 600, y + 700)
-            time.sleep(0.7)
-            barra = ImageGrab.grab((x + 150, y + 16, x + 960, y + 57)).convert("L").resize((100, 5)).point(lambda v: v // 40)
+            barra = quieta((x + 150, y + 16, x + 960, y + 57)).convert("L").resize((100, 5)).point(lambda v: v // 40)
             clave = hashlib.md5(barra.tobytes()).hexdigest()
             if clave not in vistas and len(vistas) < len(SECCIONES):
                 vistas.append(clave)
+                # El fotograma de la vista previa llega un poco después.
+                time.sleep(2)
                 foto(h, SECCIONES[len(vistas) - 1])
         app.kill()
         app.wait()

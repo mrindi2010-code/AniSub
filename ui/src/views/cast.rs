@@ -79,13 +79,14 @@ fn languages(app: &mut App, ui: &mut Ui) {
                     p.rect(r, round, if hot { pal().raised } else { pal().surface }, Stroke::new(1.0, if hot { pal().accent_hot } else { pal().line }), StrokeKind::Inside);
                 }
                 let tag = line(p, l.tag.to_uppercase(), bold(SMALL - 1.5), if on { pal().on_accent } else { pal().gold });
-                let tr = Rect::from_min_size(pos2(r.right() - tag.size().x - 20.0, r.top() + 10.0), vec2(tag.size().x + 12.0, 18.0));
+                // Abajo, junto al saludo: arriba el nombre necesita todo el ancho.
+                let tr = Rect::from_min_size(pos2(r.right() - tag.size().x - 22.0, r.bottom() - 28.0), vec2(tag.size().x + 12.0, 18.0));
                 p.rect(tr, CornerRadius::same(9), Color32::from_black_alpha(if on { 60 } else { 0 }), Stroke::new(1.0, if on { Color32::from_white_alpha(90) } else { pal().gold.gamma_multiply(0.5) }), StrokeKind::Inside);
                 p.galley(tr.center() - tag.size() / 2.0, tag, pal().gold);
                 let room = |y: f32, h: f32, cut: f32| Rect::from_min_max(pos2(r.left() + 14.0, r.top() + y), pos2(r.right() - cut, r.top() + y + h));
-                clipped(ui, room(9.0, 24.0, tr.width() + 18.0), l.label, bold(BODY + 0.5), if on { pal().on_accent } else { TEXT }, 1);
+                clipped(ui, room(9.0, 24.0, 10.0), l.label, bold(BODY + 0.5), if on { pal().on_accent } else { TEXT }, 1);
                 let hi = hello.iter().find(|h| h.0 == l.code).map_or("", |h| h.1);
-                clipped(ui, room(37.0, 20.0, 12.0), hi, font(SMALL + 0.5), if on { pal().on_accent.gamma_multiply(0.85) } else { MUTED }, 1);
+                clipped(ui, room(37.0, 20.0, tr.width() + 16.0), hi, font(SMALL + 0.5), if on { pal().on_accent.gamma_multiply(0.85) } else { MUTED }, 1);
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     pick = Some(l.code);
                 }

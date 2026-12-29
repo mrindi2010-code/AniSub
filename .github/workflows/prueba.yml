@@ -32,12 +32,7 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           pip install --quiet pillow
-          python capturas\hacer.py "$env:LOCALAPPDATA\Programs\AniSub\AniSub.exe" fotos
-      - name: Asistente
-        if: always()
-        env:
-          PYTHONIOENCODING: utf-8
-        run: python .github\asistente.py
+          python capturas\hacer.py "$env:LOCALAPPDATA\Programs\AniSub\AniSub.exe" fotos en,es
       - name: Sacar las fotos
         if: always()
         run: |
