@@ -77,6 +77,7 @@ jobs:
         with:
           name: instalador
           path: instalador-listo
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "AniSub ${GITHUB_REF_NAME#v}" --generate-notes instalador-listo/*.exe
+      # Si la versión ya está hecha (publicarla desde un borrador crea la etiqueta), no la toca.
+      - run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --title "AniSub ${GITHUB_REF_NAME#v}" --generate-notes instalador-listo/*.exe
         env:
           GH_TOKEN: ${{ github.token }}

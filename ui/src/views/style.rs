@@ -364,7 +364,7 @@ fn lettering(app: &mut App, ui: &mut Ui, new: &mut Skin) {
         });
     };
     let size = |ui: &mut Ui, v: &mut f32, range: std::ops::RangeInclusive<f32>, scale: f32, unit: &str, left: f32| {
-        ui.spacing_mut().slider_width = (left - 68.0).max(60.0);
+        ui.spacing_mut().slider_width = (left - 84.0).max(60.0);
         let mut n = *v * scale;
         if ui.add(egui::Slider::new(&mut n, range).max_decimals(0).suffix(unit)).changed() {
             *v = n / scale;
