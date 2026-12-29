@@ -152,9 +152,10 @@ def encendida(barra):
 def pulsar(x, y):
     user32.SetCursorPos(x, y)
     time.sleep(0.12)
-    for boton in (2, 4):
+    # Apretar y soltar. Hay que darle tiempo a verlo antes de llevarse el ratón a otro sitio.
+    for boton, espera in ((2, 0.15), (4, 0.6)):
         user32.mouse_event(boton, 0, 0, 0, 0)
-        time.sleep(0.05)
+        time.sleep(espera)
 
 
 def main():
