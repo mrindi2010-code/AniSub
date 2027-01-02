@@ -19,7 +19,7 @@ use eframe::egui;
 use serde::{Deserialize, Serialize};
 
 use crate::art::{is_image, Art};
-use crate::jobs::{companion, is_video, Bus, Exported, Id, Intake, Job, Msg, Part, Phase, Pick, Thumbs, THUMB};
+use crate::jobs::{companion, is_video, Bus, Exported, Id, Intake, Job, Msg, Part, Phase, Pick, Thumbs, Turn, THUMB};
 use crate::single;
 use crate::skins::{self, Wardrobe};
 
@@ -65,6 +65,8 @@ pub struct Episode {
     pub tracks: Vec<SubTrack>,
     pub track: Option<usize>,
     pub audio: Option<AudioTrack>,
+    /// Qué se pidió leer de él: lo que decida la app, o lo que eligió el usuario.
+    pick: Pick,
     /// Idioma del texto que se traduce.
     pub source: Source,
     /// El video del que salen voces y fotogramas: él mismo o el que acompaña a un .srt.
@@ -277,6 +279,8 @@ pub struct App {
     pub bus: Bus,
     rx: Receiver<Msg>,
     intake: Intake,
+    /// Cuántas veces se ha vuelto a decidir de qué idioma se parte.
+    turn: u32,
     thumbs: Thumbs,
     pub step: Step,
     pub eps: Vec<Episode>,
@@ -356,6 +360,7 @@ impl App {
         bus.list_fonts();
         let mut app = App {
             intake: Intake::new(bus.clone()),
+            turn: 0,
             thumbs: Thumbs::new(bus.clone()),
             bus,
             rx,
@@ -431,9 +436,10 @@ impl App {
             }
             let id = self.next_id;
             self.next_id += 1;
-            self.intake.add(id, path.clone(), Pick::Auto);
+            self.intake.add(id, path.clone(), Pick::Auto, self.turn());
             self.eps.push(Episode {
                 id,
+                pick: Pick::Auto,
                 name: path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
                 video: is_video(&path),
                 film: if is_video(&path) { Some(path.clone()) } else { companion(&path) },
@@ -483,9 +489,10 @@ impl App {
         let Some(e) = self.ep_mut(id) else { return };
         e.track = Some(k);
         e.stage = Stage::Reading;
-        let (path, track) = (e.path.clone(), e.tracks[k].clone());
+        e.pick = Pick::Track(e.tracks[k].clone());
+        let (path, pick) = (e.path.clone(), e.pick.clone());
         self.save_progress(id);
-        self.intake.add(id, path, Pick::Track(track));
+        self.intake.add(id, path, pick, self.turn());
     }
 
     /// Deja de lado los subtítulos del video y usa lo que se oye.
@@ -497,8 +504,9 @@ impl App {
         e.stage = Stage::Reading;
         e.items.clear();
         e.doc = None;
-        let path = e.path.clone();
-        self.intake.add(id, path, Pick::Audio(a));
+        e.pick = Pick::Audio(a);
+        let (path, pick) = (e.path.clone(), e.pick.clone());
+        self.intake.add(id, path, pick, self.turn());
     }
 
     pub fn lang(&self) -> &'static Lang {
@@ -513,8 +521,12 @@ impl App {
         for id in self.eps.iter().map(|e| e.id).collect::<Vec<_>>() {
             self.save_progress(id);
         }
+        let before = self.lang();
         self.set.lang = code.to_string();
         let lang = self.lang();
+        if before.is_english() != lang.is_english() {
+            self.read_again();
+        }
         for e in &mut self.eps {
             for i in &mut e.items {
                 (i.target, i.issue, i.edited) = (None, None, false);
@@ -524,6 +536,23 @@ impl App {
         self.review.buf_for = None;
         self.preview.pos = usize::MAX;
         self.export = Exporting::default();
+    }
+
+    fn turn(&self) -> Turn {
+        Turn { number: self.turn, to: self.lang() }
+    }
+
+    /// Al inglés no se llega desde los subtítulos en inglés: al entrar o salir de él hay que volver
+    /// a decidir de qué se parte, salvo donde ya eligió el usuario.
+    fn read_again(&mut self) {
+        self.turn += 1;
+        let turn = self.turn();
+        for e in self.eps.iter_mut().filter(|e| matches!(e.pick, Pick::Auto) || e.stage == Stage::Reading) {
+            (e.stage, e.doc, e.restored) = (Stage::Reading, None, 0);
+            e.items.clear();
+            e.styles.clear();
+            self.intake.add(e.id, e.path.clone(), e.pick.clone(), turn);
+        }
     }
 
     pub fn toggle_style(&mut self, name: &str, translate: Option<bool>, look: Option<bool>) {
@@ -752,7 +781,8 @@ impl App {
                 },
                 text: e.doc.as_ref().filter(|_| e.ready()).map(|d| (d.format(), e.items.clone())),
                 source: e.source,
-                voices: self.set.voices,
+                // En inglés nada cambia según quién hable: escuchar las voces sería perder el tiempo.
+                voices: self.set.voices && self.lang().marks_speaker(),
             })
             .collect();
         if jobs.is_empty() {
@@ -1001,6 +1031,11 @@ impl App {
                 self.set.out_dir = Some(p);
                 self.export = Exporting::default();
             }
+            Msg::Read(turn, m) => {
+                if turn == self.turn {
+                    self.handle(ctx, *m);
+                }
+            }
             Msg::Tracks(id, info, pick) => {
                 let Some(e) = self.eps.iter_mut().find(|e| e.id == id) else { return };
                 e.tracks = info.tracks;
@@ -1201,9 +1236,10 @@ impl App {
         self.ollama_there = engine::ollama_exe().is_some();
         self.bus.list_models(OLLAMA.into());
         if self.ffmpeg {
+            let turn = self.turn();
             for e in self.eps.iter_mut().filter(|e| e.stage == Stage::NeedsFfmpeg) {
                 e.stage = Stage::Reading;
-                self.intake.add(e.id, e.path.clone(), Pick::Auto);
+                self.intake.add(e.id, e.path.clone(), e.pick.clone(), turn);
             }
         }
     }

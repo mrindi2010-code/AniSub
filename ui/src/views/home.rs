@@ -264,7 +264,7 @@ fn card(app: &App, ui: &mut Ui, rect: Rect, e: &Episode, name: &str, locked: boo
         if let Stage::Unusable(w) = &e.stage {
             ui.say(RichText::new(w).color(pal().ember));
         } else if e.silent() {
-            ui.say(small(tr("No trae subtítulos en inglés. Al traducirlo escucharé el audio y los escribiré yo.")));
+            ui.say(small(tr("No trae subtítulos de los que partir. Al traducirlo escucharé el audio y los escribiré yo.")));
         } else if e.restored > 0 {
             ui.say(small(tn!("Recuperé {} línea ya traducida|Recuperé {} líneas ya traducidas", e.restored)));
         }

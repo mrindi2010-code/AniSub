@@ -11,7 +11,7 @@ use anisub_core::i18n::tr;
 use anisub_core::listen::{self, Listener};
 use anisub_core::media::{self, AudioTrack, Cancelled, InstallStep, MediaInfo, SubTrack, Tools};
 use anisub_core::pipeline::{self, Done, Options};
-use anisub_core::{engine, export, tf, voice, Document, Format, Glossary, Item, Look, ModelInfo, Source, Translator, Voice};
+use anisub_core::{engine, export, tf, voice, Document, Format, Glossary, Item, Lang, Look, ModelInfo, Source, Translator, Voice};
 use anyhow::{Context as _, Result};
 use eframe::egui;
 
@@ -54,6 +54,9 @@ pub enum Msg {
     Files(Vec<PathBuf>),
     GlossaryFile(PathBuf),
     OutDir(PathBuf),
+    /// Lo que se va leyendo de un archivo, con el turno en que se pidió: si entretanto cambió el
+    /// idioma y se volvió a pedir, lo de antes ya no vale.
+    Read(u32, Box<Msg>),
     /// Pistas de un video. Se manda antes de extraer.
     Tracks(Id, MediaInfo, Option<usize>),
     Loaded(Id, Box<Document>, Source),
@@ -550,7 +553,14 @@ impl Thumbs {
 /// Cola de entrada: lee pistas y extrae de uno en uno, para no ahogar el disco cuando
 /// se suelta una temporada entera.
 pub struct Intake {
-    tx: Sender<(Id, PathBuf, Pick)>,
+    tx: Sender<(Id, PathBuf, Pick, Turn)>,
+}
+
+/// Cuándo se pidió leer un archivo, y para traducirlo a qué idioma.
+#[derive(Clone, Copy)]
+pub struct Turn {
+    pub number: u32,
+    pub to: &'static Lang,
 }
 
 /// Qué leer de un video.
@@ -565,22 +575,23 @@ pub enum Pick {
 
 impl Intake {
     pub fn new(bus: Bus) -> Intake {
-        let (tx, rx) = std::sync::mpsc::channel::<(Id, PathBuf, Pick)>();
+        let (tx, rx) = std::sync::mpsc::channel::<(Id, PathBuf, Pick, Turn)>();
         std::thread::spawn(move || {
-            for (id, path, track) in rx {
+            for (id, path, track, turn) in rx {
                 if bus.forgotten(id) {
                     continue;
                 }
-                if let Err(e) = intake(&bus, id, &path, track) {
-                    bus.send(Msg::Unusable(id, say(e)));
+                let tell = |m: Msg| bus.send(Msg::Read(turn.number, Box::new(m)));
+                if let Err(e) = intake(&tell, id, &path, track, turn.to) {
+                    tell(Msg::Unusable(id, say(e)));
                 }
             }
         });
         Intake { tx }
     }
 
-    pub fn add(&self, id: Id, path: PathBuf, track: Pick) {
-        let _ = self.tx.send((id, path, track));
+    pub fn add(&self, id: Id, path: PathBuf, track: Pick, turn: Turn) {
+        let _ = self.tx.send((id, path, track, turn));
     }
 }
 
@@ -590,65 +601,86 @@ pub fn is_video(p: &Path) -> bool {
     p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mkv") || e.eq_ignore_ascii_case("mp4"))
 }
 
-fn intake(bus: &Bus, id: Id, path: &Path, pick: Pick) -> Result<()> {
+/// Lee un archivo y decide de qué se parte para traducirlo a `to`. Lo normal son los subtítulos en
+/// inglés; para traducir al inglés, los japoneses. Si no los hay, se escucha.
+fn intake(tell: &dyn Fn(Msg), id: Id, path: &Path, pick: Pick, to: &'static Lang) -> Result<()> {
+    let load = |d: Document, s: Source| tell(Msg::Loaded(id, Box::new(d), s));
+    let no = |why: &str| tell(Msg::Unusable(id, why.into()));
     if !is_video(path) {
         if let (Some(v), Some(tools)) = (companion(path), Tools::find()) {
             if let Ok(info) = media::probe(&tools, &v) {
-                bus.send(Msg::Tracks(id, MediaInfo { tracks: Vec::new(), ..info }, None));
+                tell(Msg::Tracks(id, MediaInfo { tracks: Vec::new(), ..info }, None));
             }
         }
         let doc = Document::load(path)?;
-        bus.send(Msg::Loaded(id, Box::new(doc), Source::English));
+        let source = doc.source_for(to);
+        if to.is_same(source) {
+            no(tr("Este subtítulo ya está en inglés."));
+        } else {
+            load(doc, source);
+        }
         return Ok(());
     }
     let Some(tools) = Tools::find() else {
-        bus.send(Msg::NeedsFfmpeg(id));
+        tell(Msg::NeedsFfmpeg(id));
         return Ok(());
     };
     match pick {
         Pick::Track(t) => {
-            let source = Source::from_code(&t.language).unwrap_or_default();
-            bus.send(Msg::Loaded(id, Box::new(read_track(&tools, path, &t, id)?), source));
+            let doc = read_track(&tools, path, &t, id)?;
+            let source = Source::from_code(&t.language).unwrap_or_else(|| doc.source_for(to));
+            load(doc, source);
             return Ok(());
         }
         Pick::Audio(a) => {
-            silent(bus, id, path, a);
+            silent(tell, id, path, a);
             return Ok(());
         }
         Pick::Auto => {}
     }
     let mut info = media::probe(&tools, path)?;
-    let mut pick = media::choose_english(&info.tracks, false).and_then(|t| info.tracks.iter().position(|x| x == t));
+    let (wanted, code) = if to.is_english() { (Source::Japanese, "jpn") } else { (Source::English, "eng") };
+    let best = if to.is_english() { media::choose_japanese(&info.tracks) } else { media::choose_english(&info.tracks, false) };
+    let mut pick = best.and_then(|t| info.tracks.iter().position(|x| x == t));
+    let mut there = to.is_english() && media::full_english(&info.tracks).is_some();
     let mut doc = None;
-    if pick.is_none() {
+    if pick.is_none() && !there {
         // Hay videos que no dicen el idioma de sus pistas: se leen y se mira el texto.
         for (k, t) in info.tracks.iter_mut().enumerate().filter(|(_, t)| !t.is_image() && t.language.is_empty()) {
-            if let Some(d) = read_track(&tools, path, t, id).ok().filter(Document::is_english) {
-                t.language = "eng".into();
+            let Ok(d) = read_track(&tools, path, t, id) else { continue };
+            let source = d.language();
+            if source == wanted {
+                t.language = code.into();
                 (pick, doc) = (Some(k), Some(d));
+                break;
+            } else if to.is_same(source) {
+                t.language = "eng".into();
+                there = true;
                 break;
             }
         }
     }
-    let chosen = pick.map(|k| info.tracks[k].clone());
+    let chosen = pick.map(|k| info.tracks[k].clone()).filter(|_| !there);
     let audio = media::choose_audio(&info.audio).cloned();
     let none = info.tracks.is_empty();
-    bus.send(Msg::Tracks(id, info, pick));
+    tell(Msg::Tracks(id, info, pick.filter(|_| !there)));
     match (doc, chosen, audio) {
-        (Some(d), ..) => bus.send(Msg::Loaded(id, Box::new(d), Source::English)),
-        (_, Some(t), _) => bus.send(Msg::Loaded(id, Box::new(read_track(&tools, path, &t, id)?), Source::English)),
-        // Sin subtítulos en inglés: se escucha.
-        (_, _, Some(a)) => silent(bus, id, path, a),
-        _ if none => bus.send(Msg::Unusable(id, tr("Este video no trae subtítulos ni sonido.").into())),
-        _ => bus.send(Msg::Unusable(id, tr("No encontré subtítulos en inglés. Elige una pista si quieres usarla.").into())),
+        // Con los suyos en inglés no hace falta traducir; quien quiera puede elegir otra pista.
+        _ if there => no(tr("Ya trae subtítulos en inglés. Elige otra pista si quieres rehacerlos.")),
+        (Some(d), ..) => load(d, wanted),
+        (_, Some(t), _) => load(read_track(&tools, path, &t, id)?, wanted),
+        // Sin subtítulos de los que partir: se escucha.
+        (_, _, Some(a)) => silent(tell, id, path, a),
+        _ if none => no(tr("Este video no trae subtítulos ni sonido.")),
+        _ => no(tr("No encontré subtítulos de los que partir. Elige una pista si quieres usarla.")),
     }
     Ok(())
 }
 
-fn silent(bus: &Bus, id: Id, path: &Path, audio: AudioTrack) {
+fn silent(tell: &dyn Fn(Msg), id: Id, path: &Path, audio: AudioTrack) {
     match already_heard(path) {
-        Some((d, s)) => bus.send(Msg::Loaded(id, Box::new(d), s)),
-        None => bus.send(Msg::Silent(id, audio)),
+        Some((d, s)) => tell(Msg::Loaded(id, Box::new(d), s)),
+        None => tell(Msg::Silent(id, audio)),
     }
 }
 
@@ -680,4 +712,84 @@ pub fn keep_awake(on: bool) {
 /// Lo que ocupa instalar el reconocedor de voz.
 pub fn listener_size() -> u64 {
     listen::install_size()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command;
+
+    const JA: &str = "1\n00:00:00,100 --> 00:00:00,900\n今の音、聞こえた？何か動いたよ。\n";
+    const EN: &str = "1\n00:00:00,100 --> 00:00:00,900\nDid you hear that? I think it was the door.\n";
+
+    /// Qué se decide para ese archivo: de qué idioma se parte, si se escucha, o por qué no sirve.
+    fn decide(path: &Path, to: &str) -> String {
+        let said = std::sync::Mutex::new(Vec::new());
+        let tell = |m: Msg| {
+            said.lock().unwrap().push(match m {
+                Msg::Loaded(_, _, s) => format!("{s:?}"),
+                Msg::Silent(..) => "escuchar".into(),
+                Msg::Unusable(_, why) => why,
+                Msg::Tracks(..) => return,
+                _ => "otra cosa".into(),
+            })
+        };
+        intake(&tell, 1, path, Pick::Auto, Lang::get(to)).unwrap();
+        said.into_inner().unwrap().join(" + ")
+    }
+
+    #[test]
+    fn un_subtitulo_suelto_segun_el_destino() {
+        let _turn = crate::in_spanish();
+        let dir = std::env::temp_dir().join(format!("anisub_suelto_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (ja, en) = (dir.join("a.srt"), dir.join("b.srt"));
+        std::fs::write(&ja, JA).unwrap();
+        std::fs::write(&en, EN).unwrap();
+        assert_eq!((decide(&ja, "en").as_str(), decide(&ja, "fr").as_str()), ("Japanese", "Japanese"));
+        assert_eq!((decide(&en, "en").as_str(), decide(&en, "es-419").as_str()), ("Este subtítulo ya está en inglés.", "English"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Videos de un segundo con distintas pistas. Hace falta ffmpeg; donde no lo hay, no se prueba.
+    #[test]
+    fn de_que_se_parte_en_un_video() {
+        let _turn = crate::in_spanish();
+        let Some(tools) = Tools::find() else { return };
+        let dir = std::env::temp_dir().join(format!("anisub_pistas_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Cada pista: su texto, su idioma y su título.
+        let make = |name: &str, subs: &[(&str, &str, &str)]| {
+            let out = dir.join(format!("{name}.mkv"));
+            let mut c = Command::new(&tools.ffmpeg);
+            c.args(["-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=s=64x36:d=1", "-f", "lavfi", "-i", "sine=d=1"]);
+            for (k, s) in subs.iter().enumerate() {
+                let f = dir.join(format!("{name}{k}.srt"));
+                std::fs::write(&f, s.0).unwrap();
+                c.arg("-i").arg(f);
+            }
+            c.args(["-map", "0:v", "-map", "1:a", "-metadata:s:a:0", "language=jpn"]);
+            for (k, s) in subs.iter().enumerate() {
+                c.args(["-map", &format!("{}:s", k + 2), &format!("-metadata:s:s:{k}"), &format!("language={}", s.1), &format!("-metadata:s:s:{k}"), &format!("title={}", s.2)]);
+            }
+            assert!(c.args(["-c:s", "srt"]).arg(&out).status().unwrap().success());
+            out
+        };
+        let already = "Ya trae subtítulos en inglés. Elige otra pista si quieres rehacerlos.";
+        for (name, subs, to_en, to_es) in [
+            ("japones", vec![(JA, "jpn", "")], "Japanese", "escuchar"),
+            ("los dos", vec![(EN, "eng", ""), (JA, "jpn", "")], already, "English"),
+            ("japones y carteles", vec![(EN, "eng", "Signs"), (JA, "jpn", "")], "Japanese", "English"),
+            ("ingles", vec![(EN, "eng", "Full")], already, "English"),
+            ("carteles", vec![(EN, "eng", "Signs & Songs")], "escuchar", "English"),
+            ("nada", vec![], "escuchar", "escuchar"),
+            ("sin decirlo", vec![(JA, "und", "")], "Japanese", "escuchar"),
+            ("ingles sin decirlo", vec![(EN, "und", "")], already, "English"),
+            ("otro", vec![(EN, "spa", "")], "escuchar", "escuchar"),
+        ] {
+            let v = make(name, &subs);
+            assert_eq!((decide(&v, "en").as_str(), decide(&v, "es-419").as_str()), (to_en, to_es), "{name}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

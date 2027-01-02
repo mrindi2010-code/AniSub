@@ -202,6 +202,36 @@ fn editar_capas(h: &mut Hands) {
     assert!(cover(h).is_empty());
 }
 
+/// Con el destino en inglés, los subtítulos en inglés ya no sirven y los japoneses sí. Al volver,
+/// todo está como estaba.
+fn al_ingles_y_vuelta(h: &mut Hands, dir: &std::path::Path) {
+    let read = |h: &mut Hands, lang: &str| {
+        h.app.set_lang(lang);
+        wait(h, "la lectura", |h| h.app.eps.iter().all(|e| e.stage != Stage::Reading));
+    };
+    read(h, "es-419");
+    let says = |h: &Hands| h.app.eps[0].items.iter().map(|i| (i.target.clone(), i.voice, i.speaker.clone())).collect::<Vec<_>>();
+    let before = says(h);
+    assert!(before.iter().all(|i| i.0.is_some()));
+    let ja = dir.join("Otra 01.srt");
+    std::fs::write(&ja, "1\n00:00:01,000 --> 00:00:02,000\n今の音、聞こえた？\n").unwrap();
+    h.pass(Modifiers::NONE, vec![], vec![ja]);
+    read(h, "en");
+    assert!(matches!(&h.app.eps[0].stage, Stage::Unusable(w) if w.contains("inglés")) && h.app.eps[0].items.is_empty());
+    assert_eq!((h.app.eps[1].stage == Stage::Ready, h.app.eps[1].source), (true, anisub_core::Source::Japanese));
+    // Cambiar de idea tres veces seguidas: solo vale la última.
+    for l in ["es-419", "en", "es-419"] {
+        h.app.set_lang(l);
+    }
+    read(h, "es-419");
+    std::thread::sleep(Duration::from_millis(120));
+    h.rest();
+    assert_eq!((says(h), h.app.eps[0].source), (before, anisub_core::Source::English));
+    let id = h.app.eps[1].id;
+    h.app.remove(id);
+    h.app.select(Some(h.app.eps[0].id));
+}
+
 /// El globo cambia toda la interfaz al momento, sin tocar el idioma de los subtítulos.
 fn cambiar_de_idioma(h: &mut Hands) {
     use anisub_core::i18n::SPEECHES;
@@ -250,6 +280,7 @@ fn soltar_revisar_y_corregir() {
     // La primera vez se abre en el idioma del sistema, y queda apuntado.
     assert_eq!(h.app.set.speech, anisub_core::i18n::of_system().code);
     h.app.speak("es");
+    h.app.set_lang("es-419");
     h.rest();
 
     // Soltar un archivo en la ventana lo agrega.
@@ -306,6 +337,8 @@ fn soltar_revisar_y_corregir() {
     let draw = |h: &mut Hands| {
         for l in anisub_core::LANGS {
             h.app.set_lang(l.code);
+            // Al entrar y salir del inglés se vuelve a leer todo.
+            wait(h, "la lectura", |h| h.app.eps.iter().all(|e| e.stage != Stage::Reading));
             for s in [Step::Episodes, Step::Translate, Step::Review, Step::Export, Step::Glossary, Step::Style, Step::Engine] {
                 h.app.step = s;
                 h.rest();
@@ -313,6 +346,7 @@ fn soltar_revisar_y_corregir() {
         }
     };
     draw(&mut h);
+    al_ingles_y_vuelta(&mut h, &dir);
     cambiar_de_idioma(&mut h);
     let photo = dir.join("b foto.png");
     let figure = dir.join("a figura.png");

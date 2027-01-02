@@ -50,12 +50,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     ui.advance_cursor_after_rect(full);
 }
 
-/// Los siete idiomas, cada uno con su nombre en su idioma.
+/// Los ocho idiomas, cada uno con su nombre en su idioma.
 fn languages(app: &mut App, ui: &mut Ui) {
     section(ui, tr("¿A qué idioma?"));
     ui.add_space(2.0);
     let hello = [
-        ("es-419", "¡Hola a todos!"), ("es-ES", "¡Hola a todos!"), ("pt-BR", "Olá, pessoal!"), ("fr", "Salut tout le monde !"),
+        ("es-419", "¡Hola a todos!"), ("es-ES", "¡Hola a todos!"), ("en", "Hi, everyone!"), ("pt-BR", "Olá, pessoal!"), ("fr", "Salut tout le monde !"),
         ("ar", "مرحبا بالجميع"), ("it", "Ciao a tutti!"), ("de", "Hallo zusammen!"),
     ];
     const GAP: f32 = 10.0;
@@ -137,6 +137,9 @@ fn helpers(app: &mut App, ui: &mut Ui) {
         };
         if row(ui, Icon::Gear, tr("Modelo"), what, color, tr("Cambiar")) {
             go = Some(Step::Engine);
+        }
+        if !app.lang().marks_speaker() {
+            return;
         }
         ui.separator();
         switch(

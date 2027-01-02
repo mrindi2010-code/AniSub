@@ -23,8 +23,8 @@ use crate::jobs::{Id, Part, Phase};
 use crate::theme::*;
 use crate::widgets::*;
 
-/// Alto máximo de una lista desplegada: caben los siete idiomas sin girar la rueda.
-pub const LIST: f32 = 340.0;
+/// Alto máximo de una lista desplegada: caben los ocho idiomas sin girar la rueda.
+pub const LIST: f32 = 370.0;
 
 pub use canvas::Grab;
 

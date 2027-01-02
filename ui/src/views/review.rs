@@ -269,37 +269,40 @@ fn detail(app: &mut App, ui: &mut Ui, id: Id, shown: &[usize]) {
 
     ui.add_space(8.0);
     let n = many.len();
-    let asks = issue == Some(Issue::Gender);
-    ui.say(if asks {
-        RichText::new(tr("¿Quién lo dice?")).font(bold(BODY)).color(pal().ember)
-    } else {
-        RichText::new(if n > 1 { tn!("¿Quién habla en esta {} línea?|¿Quién habla en estas {} líneas?", n) } else { tr("¿Quién habla?").into() }).font(bold(BODY))
-    });
-    let voice = app.ep(id).and_then(|e| e.items.get(pos)).and_then(|i| i.voice);
-    ui.horizontal(|ui| {
-        for (v, t) in [(Voice::Female, tr("♀ Mujer")), (Voice::Male, tr("♂ Hombre"))] {
-            let on = voice == Some(v);
-            if btn(if on { Kind::Primary } else { Kind::Secondary }, t).show(ui).tip(tr("Corrige el género al momento")).clicked() {
-                app.set_voice(id, &many, v);
+    // En inglés la frase no cambia según quién la diga.
+    if app.lang().marks_speaker() {
+        let asks = issue == Some(Issue::Gender);
+        ui.say(if asks {
+            RichText::new(tr("¿Quién lo dice?")).font(bold(BODY)).color(pal().ember)
+        } else {
+            RichText::new(if n > 1 { tn!("¿Quién habla en esta {} línea?|¿Quién habla en estas {} líneas?", n) } else { tr("¿Quién habla?").into() }).font(bold(BODY))
+        });
+        let voice = app.ep(id).and_then(|e| e.items.get(pos)).and_then(|i| i.voice);
+        ui.horizontal(|ui| {
+            for (v, t) in [(Voice::Female, tr("♀ Mujer")), (Voice::Male, tr("♂ Hombre"))] {
+                let on = voice == Some(v);
+                if btn(if on { Kind::Primary } else { Kind::Secondary }, t).show(ui).tip(tr("Corrige el género al momento")).clicked() {
+                    app.set_voice(id, &many, v);
+                }
             }
-        }
-        let now = speaker.clone().unwrap_or(tr("Personaje…").into());
-        let before = speaker.clone();
-        ComboBox::from_id_salt("who").height(LIST).width((ui.available_width() - 4.0).max(90.0)).truncate().selected_text(plain(ui, now)).show_ui(ui, |ui| {
-            let none = plain(ui, tr("Ninguno"));
-            ui.selectable_value(&mut speaker, None, none);
-            for c in &characters {
-                let name = plain(ui, c);
-                ui.selectable_value(&mut speaker, Some(c.clone()), name);
-            }
-            if characters.is_empty() {
-                ui.say(small(tr("Agrega personajes en Glosario")));
+            let now = speaker.clone().unwrap_or(tr("Personaje…").into());
+            let before = speaker.clone();
+            ComboBox::from_id_salt("who").height(LIST).width((ui.available_width() - 4.0).max(90.0)).truncate().selected_text(plain(ui, now)).show_ui(ui, |ui| {
+                let none = plain(ui, tr("Ninguno"));
+                ui.selectable_value(&mut speaker, None, none);
+                for c in &characters {
+                    let name = plain(ui, c);
+                    ui.selectable_value(&mut speaker, Some(c.clone()), name);
+                }
+                if characters.is_empty() {
+                    ui.say(small(tr("Agrega personajes en Glosario")));
+                }
+            });
+            if speaker != before {
+                app.set_speaker(id, &many, speaker.clone());
             }
         });
-        if speaker != before {
-            app.set_speaker(id, &many, speaker.clone());
-        }
-    });
+    }
     ui.add_space(4.0);
     let label = if busy { tr("Traduciendo…") } else if n > 1 { tr("Volver a traducirlas") } else { tr("Volver a traducir") };
     if btn(Kind::Ghost, label).icon(Icon::Refresh).enabled(!busy && model && app.run.is_none()).show(ui).clicked() {

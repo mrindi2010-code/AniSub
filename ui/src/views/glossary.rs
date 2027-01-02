@@ -192,19 +192,28 @@ fn terms(app: &mut App, ui: &mut Ui) -> bool {
     panel_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
         section(ui, tr("Palabras fijas"));
-        ui.para(small(tr("Lugares, técnicas, organizaciones. Si una palabra debe quedarse igual en todos los idiomas, escribe lo mismo en las dos primeras columnas.")));
+        // Al inglés, la columna del idioma sería la misma que la del inglés.
+        let english = lang.is_english();
+        ui.para(small(if english {
+            tr("Lugares, técnicas, organizaciones. Escribe cómo quieres verlas en inglés y cómo se escriben en japonés.")
+        } else {
+            tr("Lugares, técnicas, organizaciones. Si una palabra debe quedarse igual en todos los idiomas, escribe lo mismo en las dos primeras columnas.")
+        }));
         ui.add_space(4.0);
-        let w = (ui.available_width() - 34.0 - 8.0 * 3.0) / 3.0;
+        let n = if english { 2.0 } else { 3.0 };
+        let w = (ui.available_width() - 34.0 - 8.0 * n) / n;
         let to = tf!("En {}", lang.label);
         if !g.terms.is_empty() {
-            heads(ui, &[(tr("En inglés"), w), (&to, w), (tr("En japonés (opcional)"), w)]);
+            let cols = [(tr("En inglés"), w), (to.as_str(), w), (tr("En japonés (opcional)"), w)];
+            if english { heads(ui, &[cols[0], cols[2]]) } else { heads(ui, &cols) }
         }
         let mut gone = None;
         for (k, t) in g.terms.iter_mut().enumerate() {
             ui.push_id(("term", k), |ui| {
                 ui.horizontal(|ui| {
                     changed |= field(ui, &mut t.en, w, "curse");
-                    if lang.is_spanish() {
+                    if english {
+                    } else if lang.is_spanish() {
                         changed |= field(ui, &mut t.es, w, "maldición");
                     } else {
                         // Vacío = que lo traduzca el modelo. Si es un nombre propio, se ve cuál.
