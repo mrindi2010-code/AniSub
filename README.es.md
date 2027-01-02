@@ -7,7 +7,8 @@
 **Tu anime, en tu idioma.** AniSub saca los subtítulos de tus episodios, los traduce en tu propio
 PC y los deja listos para VLC. Si un video no trae subtítulos, escucha el japonés y los escribe.
 
-- Traduce a **siete idiomas**: español latino, español de España, portugués, francés, árabe, italiano y alemán.
+- Traduce a **ocho idiomas**: español latino, español de España, inglés, portugués, francés, árabe, italiano y
+  alemán.
 - La app también **habla siete**: inglés, español, portugués, francés, alemán, italiano y árabe. Se cambia cuando
   quieras en el globo de arriba.
 - Acierta el **género**: oye si habla una mujer o un hombre y escribe "cansada" o "cansado".
@@ -15,7 +16,7 @@ PC y los deja listos para VLC. Si un video no trae subtítulos, escucha el japon
 - **Sin censura**: procura que los insultos y las amenazas lleven la fuerza del original.
 - Todo ocurre en tu PC. Gratis, sin cuentas y sin enviar nada a internet.
 
-**[Descargar para Windows](../../releases)** · Beta 0.2: se entiende todo, pero repasa la traducción antes
+**[Descargar para Windows](../../releases)** · Beta 0.3: se entiende todo, pero repasa la traducción antes
 de compartirla.
 
 ![La pantalla de inicio de AniSub](capturas/es/inicio.png)
@@ -28,18 +29,19 @@ de compartirla.
 2. [Instalar y desinstalar](#instalar-y-desinstalar)
 3. [Empezar en cinco minutos](#empezar-en-cinco-minutos)
 4. [Cambiar el idioma de la app](#cambiar-el-idioma-de-la-app)
-5. [Las secciones, una por una](#las-secciones-una-por-una)
-6. [Videos sin subtítulos](#videos-sin-subtítulos)
-7. [El género, bien](#el-género-bien)
-8. [Elegir modelo](#elegir-modelo)
-9. [Usar tu propio modelo .gguf](#usar-tu-propio-modelo-gguf)
-10. [Plantillas](#plantillas)
-11. [Atajos](#atajos)
-12. [Preguntas y problemas](#preguntas-y-problemas)
-13. [Dónde guarda las cosas](#dónde-guarda-las-cosas)
-14. [Para programadores](#para-programadores)
-15. [Mejorar AniSub](#mejorar-anisub)
-16. [Créditos y licencia](#créditos-y-licencia)
+5. [De qué idioma parte](#de-qué-idioma-parte)
+6. [Las secciones, una por una](#las-secciones-una-por-una)
+7. [Videos sin subtítulos](#videos-sin-subtítulos)
+8. [El género, bien](#el-género-bien)
+9. [Elegir modelo](#elegir-modelo)
+10. [Usar tu propio modelo .gguf](#usar-tu-propio-modelo-gguf)
+11. [Plantillas](#plantillas)
+12. [Atajos](#atajos)
+13. [Preguntas y problemas](#preguntas-y-problemas)
+14. [Dónde guarda las cosas](#dónde-guarda-las-cosas)
+15. [Para programadores](#para-programadores)
+16. [Mejorar AniSub](#mejorar-anisub)
+17. [Créditos y licencia](#créditos-y-licencia)
 
 ## Lo que necesitas
 
@@ -64,7 +66,7 @@ WinRAR es opcional: sin él, los paquetes salen en `.zip` en lugar de `.rar`.
 
 ## Instalar y desinstalar
 
-Abre **AniSub-Setup-0.2.0.exe** y elige tu idioma. No pide permisos de administrador.
+Abre **AniSub-Setup-0.3.0.exe** y elige tu idioma. No pide permisos de administrador.
 
 - **Lo que AniSub necesita.** Eliges qué se descarga y con qué modelo traducir. Lo que ya tengas sale
   como "ya lo tienes" y no se vuelve a bajar. También puedes usar **tu propio modelo**: eliges el
@@ -109,13 +111,25 @@ Windows, o el inglés si no habla ese.
 No tiene que ver con el idioma de los subtítulos, que se elige en la lista de al lado. Puedes tener la app en
 español y traducir al francés.
 
-AniSub **todavía no traduce al inglés**: parte de los subtítulos en inglés, o del audio en japonés.
+## De qué idioma parte
+
+AniSub lo elige solo, y depende del idioma que quieras:
+
+| Al… | Parte de |
+|---|---|
+| **Inglés** | Los subtítulos en japonés, si los hay. Si no, escucha el japonés |
+| **Cualquier otro** | Los subtítulos en inglés, si los hay. Si no, escucha el japonés |
+
+- Si quieres inglés y el video **ya trae subtítulos en inglés**, te lo dice. Las pistas de "Signs & Songs" no
+  cuentan.
+- Debajo de cada tarjeta puedes elegir otra pista, o **De oído** para ignorar los subtítulos y usar el audio.
+- Los subtítulos sueltos pueden estar en inglés, japonés, chino o coreano: los reconoce por el texto.
 
 ## Las secciones, una por una
 
 ### Episodios
 
-Acepta videos `.mkv` y `.mp4`, y subtítulos sueltos `.srt`, `.vtt` y `.ass` en inglés. Si un
+Acepta videos `.mkv` y `.mp4`, y subtítulos sueltos `.srt`, `.vtt` y `.ass`. Si un
 subtítulo suelto se llama igual que un video de su carpeta, AniSub usa ese video para las voces y
 la vista previa.
 
@@ -190,7 +204,8 @@ sus tiempos y lo traduce directamente del japonés, sin pasar por el inglés.
 - Escribe en el glosario los nombres **en japonés**. Es lo que más mejora el resultado.
 - También transcribe canciones, y puede fallar con gritos, susurros o varias voces a la vez. El
   japonés tiene además muchas palabras que suenan igual: "inyección" y "aparcar" son las dos
-  *chūsha*, y a veces elige la que no es. Si existe un subtítulo en inglés, suele salir mejor desde él.
+  *chūsha*, y a veces elige la que no es. Si hay subtítulos de los que partir, suele salir mejor desde ellos.
+- El japonés muchas veces no dice de quién habla. En inglés, mira de vez en cuando que un "I" no sea un "you".
 
 ## El género, bien
 

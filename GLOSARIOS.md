@@ -76,7 +76,9 @@ Para lo que debe traducirse **siempre** igual.
 | `curse` | `maldición` | Una palabra con una traducción que quieres fijar |
 | `Soul Society` | `Sociedad de Almas` | Un término de la serie |
 
-- **Lo mismo en las dos columnas** significa "no la traduzcas a ningún idioma". Vale para los siete.
+- **Lo mismo en las dos columnas** significa "no la traduzcas a ningún idioma". Vale para los ocho.
+- **¿Traduces al inglés?** Solo ves dos columnas: cómo quieres la palabra en inglés y cómo se escribe en japonés.
+  Sin el japonés no hace nada.
 - **Una traducción distinta** solo se usa en ese idioma. Si pones `curse → maldición`, en francés no se
   cuela: allí decide el modelo, salvo que cambies a francés arriba y escribas también la francesa.
 - No fijes palabras corrientes como `run` o `light`. Significan muchas cosas y saldrían forzadas.

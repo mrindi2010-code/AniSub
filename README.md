@@ -7,8 +7,8 @@
 **Your anime, in your language.** AniSub takes the subtitles out of your episodes, translates them on your
 own PC and leaves them ready for VLC. If a video has no subtitles, it listens to the Japanese and writes them.
 
-- Translates **into seven languages**: Latin American Spanish, European Spanish, Brazilian Portuguese, French,
-  Arabic, Italian and German.
+- Translates **into eight languages**: English, Latin American Spanish, European Spanish, Brazilian Portuguese,
+  French, Arabic, Italian and German.
 - The app itself **speaks seven languages** too: English, Spanish, Portuguese, French, German, Italian and
   Arabic. Switch any time from the globe at the top.
 - Gets **gender** right: it hears whether a woman or a man is speaking and writes "cansada" or "cansado".
@@ -16,7 +16,7 @@ own PC and leaves them ready for VLC. If a video has no subtitles, it listens to
 - **Uncensored**: it tries to keep insults and threats as strong as the original.
 - Everything happens on your PC. Free, no accounts, and nothing is sent to the internet.
 
-**[Download for Windows](../../releases)** · Beta 0.2: everything is understandable, but check the translation
+**[Download for Windows](../../releases)** · Beta 0.3: everything is understandable, but check the translation
 before you share it.
 
 ![AniSub's start screen](capturas/en/inicio.png)
@@ -29,18 +29,19 @@ before you share it.
 2. [Install and uninstall](#install-and-uninstall)
 3. [Get started in five minutes](#get-started-in-five-minutes)
 4. [Change the language of the app](#change-the-language-of-the-app)
-5. [The sections, one by one](#the-sections-one-by-one)
-6. [Videos without subtitles](#videos-without-subtitles)
-7. [Getting gender right](#getting-gender-right)
-8. [Choosing a model](#choosing-a-model)
-9. [Using your own .gguf model](#using-your-own-gguf-model)
-10. [Themes](#themes)
-11. [Shortcuts](#shortcuts)
-12. [Questions and problems](#questions-and-problems)
-13. [Where it keeps things](#where-it-keeps-things)
-14. [For developers](#for-developers)
-15. [Improve AniSub](#improve-anisub)
-16. [Credits and license](#credits-and-license)
+5. [What it translates from](#what-it-translates-from)
+6. [The sections, one by one](#the-sections-one-by-one)
+7. [Videos without subtitles](#videos-without-subtitles)
+8. [Getting gender right](#getting-gender-right)
+9. [Choosing a model](#choosing-a-model)
+10. [Using your own .gguf model](#using-your-own-gguf-model)
+11. [Themes](#themes)
+12. [Shortcuts](#shortcuts)
+13. [Questions and problems](#questions-and-problems)
+14. [Where it keeps things](#where-it-keeps-things)
+15. [For developers](#for-developers)
+16. [Improve AniSub](#improve-anisub)
+17. [Credits and license](#credits-and-license)
 
 ## What you need
 
@@ -65,7 +66,7 @@ WinRAR is optional: without it, packages come out as `.zip` instead of `.rar`.
 
 ## Install and uninstall
 
-Open **AniSub-Setup-0.2.0.exe** and choose your language. It doesn't ask for administrator rights.
+Open **AniSub-Setup-0.3.0.exe** and choose your language. It doesn't ask for administrator rights.
 
 - **What AniSub needs.** You choose what gets downloaded and which model to translate with. Anything you
   already have shows as "you already have it" and isn't downloaded again. You can also use **your own model**:
@@ -109,14 +110,25 @@ Windows language, or English if it doesn't speak that one.
 This is separate from the language of the subtitles, which you choose in the list next to the globe. You can
 have the app in English and translate into French.
 
-AniSub **doesn't translate into English** yet: it uses the English subtitles, or the Japanese audio, as its
-starting point.
+## What it translates from
+
+AniSub chooses by itself, and it depends on the language you want:
+
+| Into… | It starts from |
+|---|---|
+| **English** | The Japanese subtitles, if there are any. Otherwise, it listens to the Japanese |
+| **Any other** | The English subtitles, if there are any. Otherwise, it listens to the Japanese |
+
+- If you want English and the video **already has English subtitles**, it tells you. "Signs & Songs" tracks don't
+  count.
+- Under each card you can choose another track, or **By ear** to ignore the subtitles and use the audio.
+- Loose subtitles can be in English, Japanese, Chinese or Korean: it recognizes them by their text.
 
 ## The sections, one by one
 
 ### Episodes
 
-It accepts `.mkv` and `.mp4` videos, and loose `.srt`, `.vtt` and `.ass` subtitles in English. If a loose
+It accepts `.mkv` and `.mp4` videos, and loose `.srt`, `.vtt` and `.ass` subtitles. If a loose
 subtitle has the same name as a video in its folder, AniSub uses that video for the voices and the preview.
 
 - **Click a card** to include it or leave it out.
@@ -190,7 +202,8 @@ translates it straight from Japanese, without going through English.
 - Write the names in the glossary **in Japanese**. Nothing improves the result more.
 - It also transcribes songs, and it can get shouts, whispers or overlapping voices wrong. Japanese also has many
   words that sound the same: "injection" and "parking" are both *chūsha*, and sometimes it picks the wrong one. If
-  there's an English subtitle, starting from it usually gives better results.
+  there are subtitles to start from, they usually give better results.
+- Japanese often doesn't say who it's talking about. In English, check now and then that an "I" isn't a "you".
 
 ## Getting gender right
 
@@ -205,6 +218,8 @@ lista" for a woman and "estoy listo" for a man. AniSub solves it in three steps:
 
 To fix several lines in a row from the same character, click the first one, **Shift + click** the last one and
 choose the voice or the character.
+
+None of this applies to English, where "I'm ready" is the same for everyone: there it saves the time.
 
 What the voice can't tell is the gender of the person **being spoken to**. Having the characters in the glossary
 helps there.
@@ -394,9 +409,6 @@ the ones in Japanese written with Latin letters.
 so AniSub detects it and asks again. In a test with 30 strong lines it went from keeping 5 to keeping 24; one may
 still come out softer. Where the original has no swearing, it doesn't add any. It only checks this when the original
 is in English.
-
-**Can it translate into English?** Not yet. It starts from English subtitles, or from Japanese audio when there are
-none, and translates into the seven languages above.
 
 **Is it perfect?** No. It's a small model running on your PC. In a 24-episode season read line by line, everything
 was understandable, but each episode had quite a few lines to touch up: the odd wrong meaning and many that sound

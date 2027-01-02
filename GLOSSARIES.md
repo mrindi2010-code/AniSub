@@ -76,7 +76,9 @@ For whatever must **always** be translated the same way.
 | `curse` | `maldición` | A word whose translation you want to fix |
 | `Soul Society` | `Sociedad de Almas` | A term from the series |
 
-- **The same in both columns** means "don't translate it into any language". It works for all seven.
+- **The same in both columns** means "don't translate it into any language". It works for all eight.
+- **Translating into English?** You only see two columns: how you want the word in English and how it's written in
+  Japanese. Without the Japanese it does nothing.
 - **A different translation** is only used in that language. If you write `curse → maldición`, it won't slip into
   French: there the model decides, unless you switch to French at the top and write the French one too.
 - Don't fix common words like `run` or `light`. They mean many things and would come out forced.

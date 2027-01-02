@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "anisub-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anisub_core",
  "anyhow",
@@ -210,7 +210,7 @@ dependencies = [
 
 [[package]]
 name = "anisub-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anisub_core",
  "anyhow",
@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "anisub_core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "encoding_rs",

@@ -205,7 +205,7 @@ fn terms(app: &mut App, ui: &mut Ui) -> bool {
         let to = tf!("En {}", lang.label);
         if !g.terms.is_empty() {
             let cols = [(tr("En inglés"), w), (to.as_str(), w), (tr("En japonés (opcional)"), w)];
-            if english { heads(ui, &[cols[0], cols[2]]) } else { heads(ui, &cols) }
+            if english { heads(ui, &[cols[0], (tr("En japonés"), w)]) } else { heads(ui, &cols) }
         }
         let mut gone = None;
         for (k, t) in g.terms.iter_mut().enumerate() {

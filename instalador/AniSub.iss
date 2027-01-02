@@ -3,7 +3,7 @@
 
 #define Version GetEnv("ANISUB_VERSION")
 #if Version == ""
-  #define Version "0.2.0"
+  #define Version "0.3.0"
 #endif
 #ifndef Origen
   #define Origen "..\dist"
