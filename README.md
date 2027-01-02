@@ -219,7 +219,7 @@ lista" for a woman and "estoy listo" for a man. AniSub solves it in three steps:
 To fix several lines in a row from the same character, click the first one, **Shift + click** the last one and
 choose the voice or the character.
 
-None of this applies to English, where "I'm ready" is the same for everyone: there it saves the time.
+When you translate into English, AniSub skips all this: "I'm ready" is the same for everyone.
 
 What the voice can't tell is the gender of the person **being spoken to**. Having the characters in the glossary
 helps there.

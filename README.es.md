@@ -221,6 +221,8 @@ resuelve en tres pasos:
 Para corregir varias líneas seguidas del mismo personaje, haz clic en la primera, **Mayús + clic**
 en la última y elige la voz o el personaje.
 
+Al traducir al inglés, AniSub se salta todo esto: "I'm ready" es igual para todos.
+
 Lo que no se puede saber por la voz es el género de la persona **a la que se habla** ("¿estás
 cansada?"). Ahí ayuda que los personajes estén en el glosario.
 
