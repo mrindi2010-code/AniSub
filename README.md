@@ -407,8 +407,8 @@ the ones in Japanese written with Latin letters.
 
 **Does it censor?** No. Insults and threats should be as strong as in the original. The model tends to soften them,
 so AniSub detects it and asks again. In a test with 30 strong lines it went from keeping 5 to keeping 24; one may
-still come out softer. Where the original has no swearing, it doesn't add any. It only checks this when the original
-is in English.
+still come out softer. Where the original has no swearing, it doesn't add any. It checks this when the original is
+in English and, for the clearest insults, in Japanese.
 
 **Is it perfect?** No. It's a small model running on your PC. In a 24-episode season read line by line, everything
 was understandable, but each episode had quite a few lines to touch up: the odd wrong meaning and many that sound

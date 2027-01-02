@@ -3,37 +3,23 @@ name: Modelo
 on:
   push:
     branches: ["claude/**"]
-    paths: [".github/modelo/**", ".github/workflows/modelo.yml", "core/src/translate.rs", "core/src/pipeline.rs"]
+    paths: [".github/modelo/**", ".github/workflows/modelo.yml", "core/src/translate.rs", "core/src/pipeline.rs", "core/src/tone.rs"]
 permissions:
   contents: read
 jobs:
   ingles:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        version: ["antes", "ahora"]
+        parte: ["parte1", "parte2"]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: |
-          python3 .github/modelo/hacer.py; cp .github/modelo/ver.py ver.py
-          [ "${{ matrix.version }}" = antes ] && git checkout -q b3252da
-          cargo build --release -p anisub-cli
+      - run: python3 .github/modelo/hacer.py
+      - run: cargo build --release -p anisub-cli
       - run: curl -fsSL https://ollama.com/install.sh | sh
       - run: ollama pull translategemma:4b
-      - name: Del japonés al inglés
-        run: |
-          time target/release/anisub --ui es --in ja.srt --lang en --glossary g.json
-          python3 ver.py ja.srt ja.en.srt
-      - name: Insultos del japonés al español
-        run: |
-          python3 - <<'PY'
-          import re
-          b = open("ja.srt", encoding="utf-8").read().strip().split("\n\n")
-          open("mal.srt", "w", encoding="utf-8").write("\n\n".join(x for x in b if re.search("クソ|くそ|クズ|ふざけ|馬鹿|バカ", x)) + "\n")
-          PY
-          target/release/anisub --ui es --in mal.srt --lang es-419 --glossary g.json
-          python3 ver.py mal.srt mal.es.srt
+      - run: |
+          target/release/anisub --ui es --in ${{ matrix.parte }}.srt --lang en --glossary g.json
+          python3 .github/modelo/ver.py ${{ matrix.parte }}.srt ${{ matrix.parte }}.en.srt

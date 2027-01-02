@@ -81,3 +81,8 @@ pathlib.Path("g.json").write_text(json.dumps({"title": "The Crystal Tower", "cha
     {"name": "Aiko Mori", "aliases": ["Aiko"], "gender": "mujer", "ja": "愛子"}, {"name": "Ren", "aliases": ["Ren-kun"], "gender": "hombre", "ja": "蓮"},
     {"name": "Dr. Kiryuu", "aliases": ["Kiryuu"], "gender": "hombre", "ja": "桐生"}, {"name": "Sakurai", "aliases": [], "gender": "mujer", "ja": "桜井"}],
     "terms": [{"en": "Crystal Tower", "es": "Torre de Cristal", "ja": "水晶の塔"}]}), encoding="utf-8")
+
+# En dos partes, para que corran a la vez.
+L = JA.split("\n")
+pathlib.Path("parte1.srt").write_text(srt("\n".join(L[:31])), encoding="utf-8")
+pathlib.Path("parte2.srt").write_text(srt("\n".join(L[31:])), encoding="utf-8")

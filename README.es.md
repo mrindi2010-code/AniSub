@@ -411,7 +411,8 @@ normal, deja igual la que está en japonés con letras latinas.
 **¿Censura?** No. Los insultos y las amenazas llevan la misma fuerza que en el original. El modelo tiende
 a suavizarlos, así que AniSub lo detecta y se los vuelve a pedir. En la prueba con 30 frases fuertes pasó
 de conservar 5 a conservar 24; alguna todavía puede salir más suave. Donde el original no tiene
-groserías, no las añade. Solo lo comprueba cuando el original está en inglés.
+groserías, no las añade. Lo comprueba cuando el original está en inglés y, con los insultos más claros, en
+japonés.
 
 **¿Es perfecto?** No. Es un modelo pequeño corriendo en tu PC. En una temporada de 24 episodios leída
 línea a línea se entendía todo, pero en cada episodio había bastantes frases por retocar: algún
