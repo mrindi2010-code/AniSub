@@ -20,15 +20,15 @@ pub fn examples(lang: &Lang) -> (&'static str, &'static str) {
     }
 }
 
-/// Palabras con la fuerza que toca, según lo que se dice en inglés. Pedirle a un modelo pequeño
+/// Palabras con la fuerza que toca, según lo que dice el original. Pedirle a un modelo pequeño
 /// "que sea fuerte" no basta; darle con qué, sí.
 pub fn words_for(src: &str, lang: &Lang) -> &'static str {
     let s = src.to_lowercase();
     let has = |v: &[&str]| v.iter().any(|w| s.contains(w));
     // 0 = a una persona, 1 = a una mujer, 2 = "shit", 3 = "ass", 4 = "fuck" y lo demás.
-    let kind = if has(&["bitch", "whore", "slut", "cunt"]) {
+    let kind = if has(&["bitch", "whore", "slut", "cunt", "アマ", "くそ女", "クソ女", "ビッチ"]) {
         1
-    } else if has(&["asshole", "arsehole", "bastard", "dumbass", "jackass", "prick", "puss", "little shit", "piece of shit", "shithead", "fucker", "fucking moron", "fuckin' moron", "fucking brat", "fucking idiot", "smart ass"]) {
+    } else if has(&["asshole", "arsehole", "bastard", "dumbass", "jackass", "prick", "puss", "little shit", "piece of shit", "shithead", "fucker", "fucking moron", "fuckin' moron", "fucking brat", "fucking idiot", "smart ass", "野郎", "ったれ", "ガキ", "がき", "クズ", "ババア", "ジジイ"]) {
         0
     } else if has(&["shit"]) {
         2
@@ -49,14 +49,23 @@ pub fn words_for(src: &str, lang: &Lang) -> &'static str {
     t[kind]
 }
 
-/// ¿El original lleva una grosería fuerte? En japonés casi no hay: allí manda el tono.
+/// ¿El original lleva una grosería fuerte? En japonés hay pocas y casi todo lo dice el tono: aquí
+/// van solo las que no tienen otra lectura. "ふざけるな" o "ちくしょう" las dice cualquiera.
 pub fn is_rough(src: &str, from: Source) -> bool {
     // Palabras enteras: "toshitemo", "doushite" o "Miyashita" no son lo que parecen.
     static EN: OnceLock<Regex> = OnceLock::new();
     let en = EN.get_or_init(|| {
         Regex::new(r"(?i)\b(?:(?:mother)?fuck(?:s|ers?|ed|ing|in|wits?)?|(?:bull|horse|dip)?shit(?:s|ty|ting|heads?|holes?|load)?|bitch(?:es|y)?|assholes?|arseholes?|bastards?|jackass(?:es)?|cunts?|pricks?|pussy|pussies|piss(?:ed)? off|whores?|sluts?|(?:your|their|my|his|her|our|the) ass(?:es)?|smart ass)\b").unwrap()
     });
-    from == Source::English && en.is_match(src)
+    static JA: OnceLock<Regex> = OnceLock::new();
+    let ja = JA.get_or_init(|| {
+        Regex::new(r"(?:クソ|くそ|糞)(?:野郎|ったれ|ガキ|がき|アマ|女|ババア|ジジイ)|クズ野郎|この(?:クソ|くそ|糞|クズ|アマ)|ふ?ざけんな|ビッチ|ファック").unwrap()
+    });
+    match from {
+        Source::English => en.is_match(src),
+        Source::Japanese => ja.is_match(src),
+        _ => false,
+    }
 }
 
 /// ¿Se ha perdido por el camino?
@@ -70,6 +79,7 @@ pub fn softened(src: &str, tgt: &str, lang: &Lang, from: Source) -> bool {
             ("fr", r(r"merd|putain|\bpute|foutre|foutu|\bcons?\b|conn(?:ard|asse|erie)|encul|salop|salaud|\bculs?\b|gueule|b[âa]tard|chier|ordure|enfoir|niqu")),
             ("it", r(r"merd|cazz|stronz|puttan|\bculo|fottut|fotter|bastard|vaffanc|coglion|figli[oa]? di|troia|maledett|incazz")),
             ("de", r(r"schei[sß]|verdammt|fick|arsch|fresse|hurens|schlampe|miststück|bastard|mistkerl|drecks|verpiss|wichser|kacke|beschissen")),
+            ("en", r(r"fuck|shit|\bass(?:es|holes?)?\b|\barse|bastard|bitch|damn|\bhell\b|prick|piss|crap|\bdick|cunt|scum|son of a")),
             ("ar", r(r"لعين|اللعنة|تب[ًّا]|خراء|هراء|عاهر|حقير|وغد|كلب|مؤخر|قذ|سحق")),
         ]
     });
@@ -128,6 +138,18 @@ mod tests {
             assert!(!is_rough(s, Source::English), "{s}");
         }
         assert!(!is_rough("Shut the fuck up!", Source::Japanese));
+        for s in ["黙れ、このクソ野郎！", "ふざけんな！", "このクズが…", "くそガキ！"] {
+            assert!(is_rough(s, Source::Japanese), "{s}");
+        }
+        // Lo que dice cualquiera enfadado, y lo que solo lo parece.
+        for s in ["くそっ、間に合わなかったか。", "ふざけるな！", "黙れ！", "お前、本当に馬鹿だな。", "ぶっ殺すぞ！", "あまり知らない。"] {
+            assert!(!is_rough(s, Source::Japanese), "{s}");
+        }
+        let en = Lang::get("en");
+        assert!(softened("黙れ、このクソ野郎！", "Shut up, you idiot!", en, Source::Japanese));
+        assert!(!softened("黙れ、このクソ野郎！", "Shut up, you piece of shit!", en, Source::Japanese));
+        assert!(!softened("黙れ、このクソ野郎！", "¡Cállate, hijo de puta!", es, Source::Japanese));
+        assert_eq!((words_for("このクソ野郎！", en), words_for("ふざけんな！", en)), ("bastard, asshole, piece of shit", "fuck, damn, shit"));
     }
 
     #[test]

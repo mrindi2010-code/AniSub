@@ -261,6 +261,11 @@ impl Translator {
             "You are a professional {from} to {to} translator of anime subtitles. Convey the meaning and tone of the original faithfully, \
              in natural spoken {to}. Do not add, omit or explain anything.\n"
         );
+        if self.source == Source::Japanese && self.lang.is_english() {
+            // El japonés no dice el sujeto y el inglés lo exige: sin esto pone "you" a cualquiera.
+            p.push_str("Japanese usually leaves the subject out. Work out from the previous dialogue who each sentence is about. \
+                        When people state something about themselves or how they feel, the subject is \"I\".\n");
+        }
         if let Some(t) = &self.glossary.title {
             p.push_str(&format!("Anime: {t}.\n"));
         }
