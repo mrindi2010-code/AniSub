@@ -1,4 +1,4 @@
-//! Idiomas: los siete a los que se traduce y aquellos desde los que se parte.
+//! Idiomas: los ocho a los que se traduce y aquellos desde los que se parte.
 
 use crate::i18n::mark;
 
@@ -16,9 +16,10 @@ pub struct Lang {
     pub rtl: bool,
 }
 
-pub const LANGS: [Lang; 7] = [
+pub const LANGS: [Lang; 8] = [
     Lang { code: "es-419", label: "Español latino", target: mark("español latinoamericano neutro"), english: "neutral Latin American Spanish", tag: "es", rtl: false },
     Lang { code: "es-ES", label: "Español (España)", target: mark("español de España (castellano)"), english: "European Spanish", tag: "es-ES", rtl: false },
+    Lang { code: "en", label: "English", target: mark("inglés"), english: "English", tag: "en", rtl: false },
     Lang { code: "pt-BR", label: "Português (Brasil)", target: mark("português do Brasil"), english: "Brazilian Portuguese", tag: "pt-BR", rtl: false },
     Lang { code: "fr", label: "Français", target: mark("francés"), english: "French", tag: "fr", rtl: false },
     Lang { code: "ar", label: "العربية", target: mark("árabe estándar moderno (fusha)"), english: "Modern Standard Arabic", tag: "ar", rtl: true },
@@ -39,6 +40,20 @@ impl Lang {
 
     pub fn is_spanish(&self) -> bool {
         self.base() == "es"
+    }
+
+    pub fn is_english(&self) -> bool {
+        self.base() == "en"
+    }
+
+    /// ¿Ya está en este idioma? Entonces no hay nada que traducir.
+    pub fn is_same(&self, from: Source) -> bool {
+        self.is_english() && from == Source::English
+    }
+
+    /// ¿Cambian las palabras según hable una mujer o un hombre? En inglés, "I'm tired" es igual.
+    pub fn marks_speaker(&self) -> bool {
+        !self.is_english()
     }
 
     /// ¿Es una letra que no pinta nada en un texto de este idioma?

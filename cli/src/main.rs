@@ -1,4 +1,4 @@
-//! AniSub sin ventana: traduce un .srt, .vtt o .ass a siete idiomas con Ollama y un glosario.
+//! AniSub sin ventana: traduce un .srt, .vtt o .ass a ocho idiomas con Ollama y un glosario.
 //!
 //! Ejemplos:
 //!   anisub --in "Ep01.ass" --glossary higurashi.json --lang fr
@@ -8,7 +8,7 @@ use std::{path::Path, sync::atomic::AtomicBool};
 
 use anisub_core::pipeline::{translate_items, Options};
 use anisub_core::i18n::{self, tr};
-use anisub_core::{engine, tf, Document, Glossary, Lang, Source, TranslateScope, Translator, LANGS};
+use anisub_core::{engine, tf, Document, Glossary, Lang, TranslateScope, Translator, LANGS};
 use anyhow::{bail, Context, Result};
 
 struct Args {
@@ -27,7 +27,7 @@ fn print_help() {
         ("-i, --in", tr("Subtítulo de entrada: .srt, .vtt o .ass (obligatorio)")),
         ("-o, --out", tr("Archivo de salida (si no se dice, <entrada>.<idioma>.<ext>)")),
         ("-g, --glossary", tr("Glosario del anime, en .json")),
-        ("-l, --lang", tr("Idioma al que se traduce: es-419, es-ES, pt-BR, fr, ar, it o de (si no se dice, es-419)")),
+        ("-l, --lang", tr("Idioma al que se traduce: es-419, es-ES, en, pt-BR, fr, ar, it o de (si no se dice, es-419)")),
         ("-m, --model", tr("Modelo de Ollama (si no se dice, translategemma:4b)")),
         ("    --url", tr("Dirección de Ollama (si no se dice, http://localhost:11434)")),
         ("-b, --batch", tr("Líneas por lote (si no se dice, 20)")),
@@ -137,6 +137,10 @@ fn translate(to: &Translator, doc: &mut Document, batch: usize, scope: Translate
 fn run() -> Result<()> {
     let args = parse_args()?;
     let mut doc = Document::load(Path::new(&args.input))?;
+    let source = doc.source_for(args.lang);
+    if args.lang.is_same(source) {
+        bail!(tr("ese subtítulo ya está en inglés"));
+    }
 
     let glossary = match &args.glossary {
         Some(p) => Glossary::from_json(
@@ -149,7 +153,7 @@ fn run() -> Result<()> {
         }
     };
 
-    let mut to = Translator::new(args.url.clone(), args.model.clone(), glossary).to(args.lang, Source::English);
+    let mut to = Translator::new(args.url.clone(), args.model.clone(), glossary).to(args.lang, source);
     match to.ping() {
         Ok(models) => eprintln!("{}", tf!("Ollama responde. Modelos: {}", models.join(", "))),
         Err(e) => bail!(tf!("no pude hablar con Ollama en {}: {}. Ábrelo y ejecuta: ollama pull {}", args.url, e, args.model)),

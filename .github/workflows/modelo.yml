@@ -1,0 +1,31 @@
+# Temporal: prueba la traducción al inglés con Ollama y el modelo de verdad. Se quita antes de publicar.
+name: Modelo
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/modelo/**", ".github/workflows/modelo.yml", "core/src/translate.rs", "core/src/pipeline.rs"]
+permissions:
+  contents: read
+jobs:
+  ingles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        modelo: ["translategemma:4b", "qwen2.5:7b-instruct"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release -p anisub-cli
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull ${{ matrix.modelo }}
+      - run: python3 .github/modelo/hacer.py
+      - name: Del japonés
+        run: |
+          time target/release/anisub --ui es --in ja.srt --lang en --glossary g.json --model ${{ matrix.modelo }}
+          python3 .github/modelo/ver.py ja.srt ja.en.srt
+      - name: Del español
+        if: always()
+        run: |
+          time target/release/anisub --ui es --in es.srt --lang en --glossary g.json --model ${{ matrix.modelo }}
+          python3 .github/modelo/ver.py es.srt es.en.srt

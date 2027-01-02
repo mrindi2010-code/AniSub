@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ass::{format_color, AssFile, Line, StyleEdit};
 use crate::i18n::tr;
-use crate::lang::Voice;
+use crate::lang::{Lang, Source, Voice};
 use crate::srt::{self, Cue};
 use crate::translate::TranslateScope;
 use crate::{detect_format, tags, vtt, Format};
@@ -176,6 +176,37 @@ impl Document {
             Body::Ass(f) => TranslateScope::OnlyStyles(
                 f.style_usage().into_iter().map(|(n, _)| n).filter(|n| !AssFile::is_song_style(n)).collect(),
             ),
+        }
+    }
+
+    /// En qué idioma está el texto, por sus letras o sus palabras.
+    pub fn language(&self) -> Source {
+        let (mut kana, mut hangul, mut han, mut all) = (0, 0, 0, 0);
+        for c in self.items(&self.default_scope()).iter().flat_map(|i| i.plain_source().chars().collect::<Vec<_>>()).filter(|c| c.is_alphabetic()) {
+            all += 1;
+            match c as u32 {
+                0x3040..=0x30FF => kana += 1,
+                0x1100..=0x11FF | 0xAC00..=0xD7AF => hangul += 1,
+                0x3400..=0x9FFF => han += 1,
+                _ => {}
+            }
+        }
+        // Basta con una parte: suele haber nombres, títulos o créditos en letra latina.
+        match () {
+            _ if (kana + han) * 4 > all && kana * 10 > han => Source::Japanese,
+            _ if hangul * 4 > all => Source::Korean,
+            _ if han * 4 > all => Source::Chinese,
+            _ if self.is_english() => Source::English,
+            _ => Source::Other,
+        }
+    }
+
+    /// El idioma del que se parte para traducir a `to`. Lo normal es que sea inglés, y un texto
+    /// corto puede no parecerlo: solo se duda de él al traducir al inglés.
+    pub fn source_for(&self, to: &Lang) -> Source {
+        match self.language() {
+            Source::Other if !to.is_english() => Source::English,
+            s => s,
         }
     }
 

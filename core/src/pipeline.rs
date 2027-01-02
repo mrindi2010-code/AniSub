@@ -231,6 +231,13 @@ pub fn translate_items(
     cancel: &AtomicBool,
     on: &mut dyn FnMut(usize, Done),
 ) -> Result<()> {
+    // Un video en inglés escuchado para tener subtítulos en inglés: ya están escritos.
+    if tr.lang.is_same(tr.source) {
+        for (i, it) in items.iter().enumerate().filter(|(_, it)| it.target.is_none()) {
+            on(i, Done { target: Some(it.source.clone()), issue: None });
+        }
+        return Ok(());
+    }
     let prep: Vec<Prepared> = items.iter().map(|i| prepare(i, fmt)).collect();
     let j = tr.judge();
     let mut done: Vec<Option<String>> = items.iter().map(|i| i.target.clone()).collect();
@@ -351,7 +358,7 @@ pub fn translate_one(tr: &Translator, fmt: Format, items: &[Item], pos: usize) -
     let no = AtomicBool::new(false);
     let p = pos - from;
     let raw = retry_one(tr, near, &prep, &done, p, Options::default(), false, &no)?
-        .ok_or_else(|| TranslateError::BadOutput("el modelo no dio una respuesta válida".into()))?;
+        .ok_or_else(|| TranslateError::BadOutput(crate::i18n::tr("el modelo no dio una respuesta válida").into()))?;
     Ok(finish(&near[p], &prep[p], &raw, tr.judge()))
 }
 
@@ -705,7 +712,8 @@ fn check(src: &str, tgt: &str, j: Judge) -> Option<Issue> {
         "de" => &["was", "will", "not", "hi", "animation", "design", "supervision", "over"],
         _ => &[],
     };
-    let odd = |w: &str| !shared.contains(&w) && (EN.contains(&w) || SHORT.contains(&w));
+    // Al inglés, una palabra inglesa no delata nada.
+    let odd = |w: &str| !j.lang.is_english() && !shared.contains(&w) && (EN.contains(&w) || SHORT.contains(&w));
     let left = wt.iter().filter(|w| *w != "i" && odd(w)).count();
     // Una lista de nombres (los créditos) sale igual, y está bien.
     let names = src.split_whitespace().all(|w| !w.starts_with(char::is_lowercase));
@@ -929,6 +937,12 @@ mod tests {
         assert_eq!(f("怖かった？", "¿Tenías miedo?", "es-419", ja, None), ok("¿Tenías miedo?"));
         assert_eq!(f("I'm tired.", "Estoy cansado.", "es-419", en, None).issue, Some(Issue::Gender));
         assert_eq!(f("I'm tired.", "Ich bin müde.", "de", en, None), ok("Ich bin müde."));
+        // Al inglés: sus palabras no son restos sin traducir, y nadie pregunta quién habla.
+        assert_eq!(f("もう疲れちゃったよ、圭一くん。", "I'm so tired already, Keiichi-kun.", "en", ja, None), ok("I'm so tired already, Keiichi-kun."));
+        assert_eq!(f("うん。", "Yes.", "en", ja, she), ok("Yes."));
+        assert_eq!(f("これは何？", "¿What is this?", "en", ja, he), ok("What is this?"));
+        assert_eq!(f("雛見沢です。", "This is 雛見沢.", "en", ja, None).issue, Some(Issue::Foreign));
+        assert_eq!(f("No quiero volver a verte nunca.", "No quiero volver a verte nunca.", "en", Source::Other, None).issue, Some(Issue::Untranslated));
         // Una frase corta que arrastra las anteriores.
         let long = "Aunque lo entiendo, de verdad me gustaría poder hacer algo para cambiar las cosas. Pero, como su cuerpo es perfecto para esa investigación, no queda más remedio que aceptarlo. La vida es injusta.";
         assert_eq!(f("それでも我慢してちゃんと毎日頑張ってるのは偉いのです。", long, "es-419", ja, None).issue, Some(Issue::Addition));
@@ -993,6 +1007,15 @@ mod tests {
             .collect();
         let kept: Vec<usize> = (0..v.len()).filter(|i| stays(&v, *i)).collect();
         assert_eq!(kept, [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15, 16]);
+    }
+
+    #[test]
+    fn el_ingles_escuchado_ya_es_ingles() {
+        // Sin Ollama: si lo llamara, esto fallaría.
+        let tr = Translator::new("http://127.0.0.1:1", "x", Glossary::default()).to(Lang::get("en"), Source::English);
+        let (items, mut out) = (vec![item("I told you so.", None), item("Run!", None)], Vec::new());
+        translate_items(&tr, Format::Srt, &items, Options::default(), &AtomicBool::new(false), &mut |i, d| out.push((i, d.target.unwrap(), d.issue))).unwrap();
+        assert_eq!(out, [(0, "I told you so.".to_string(), None), (1, "Run!".to_string(), None)]);
     }
 
     #[test]

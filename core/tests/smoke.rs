@@ -189,6 +189,17 @@ fn reconoce_el_ingles_por_el_texto() {
 }
 
 #[test]
+fn reconoce_el_idioma_por_sus_letras() {
+    let of = |t: &str| Document::parse("a.srt", &format!("1\n00:00:01,000 --> 00:00:02,000\n{t}\n")).language();
+    assert_eq!(of("今の音、聞こえた？ドアの向こうで何か動いたよ。"), Source::Japanese);
+    assert_eq!(of("大丈夫、Renがいるから。"), Source::Japanese);
+    assert_eq!(of("你听到了吗？门后面有东西在动。"), Source::Chinese);
+    assert_eq!(of("방금 소리 들었어? 문 뒤에서 뭔가 움직였어."), Source::Korean);
+    assert_eq!(of("Did you hear that? Something moved behind the door."), Source::English);
+    assert_eq!(of("¿Escuchaste eso? Algo se movió detrás de la puerta."), Source::Other);
+}
+
+#[test]
 fn el_glosario_se_adapta_al_idioma() {
     let g = Glossary::from_json(
         r#"{"characters":[{"name":"Rika Furude","gender":"mujer","ja":"古手梨花"}],
@@ -201,6 +212,9 @@ fn el_glosario_se_adapta_al_idioma() {
     // En alemán no hay palabra fija: que no se cuele la española.
     let de = g.prompt_block(Lang::get("de"), Source::Japanese);
     assert!(!de.contains("maldición") && de.contains("\"雛見沢\" -> \"Hinamizawa\"") && de.contains("[古手梨花]"));
+    // Al inglés solo sirven las que dicen cómo se escriben en japonés.
+    let en = g.prompt_block(Lang::get("en"), Source::Japanese);
+    assert!(en.contains("\"雛見沢\" -> \"Hinamizawa\"") && !en.contains("curse") && !en.contains("maldición"), "{en}");
     assert_eq!(g.describe("rika furude").as_deref(), Some("Rika Furude, mujer"));
     // Guardar y volver a abrir no pierde nada.
     let again = Glossary::from_json(&g.to_json()).unwrap();

@@ -15,6 +15,7 @@ pub fn examples(lang: &Lang) -> (&'static str, &'static str) {
         "fr" => ("Ferme ta putain de gueule !", "J'en ai rien à foutre"),
         "it" => ("Chiudi quella cazzo di bocca!", "Non me ne frega un cazzo"),
         "ar" => ("اخرس أيها اللعين!", "لا أهتم بهذا الهراء اللعين"),
+        "en" => ("Shut the fuck up!", "I don't give a shit"),
         _ => ("Halt deine verdammte Fresse!", "Das ist mir scheißegal"),
     }
 }
@@ -41,6 +42,7 @@ pub fn words_for(src: &str, lang: &Lang) -> &'static str {
         "pt" => ["filho da puta, desgraçado, babaca de merda", "vadia, filha da puta", "merda", "cu, bunda", "porra, caralho, merda"],
         "fr" => ["connard, enfoiré, salaud", "salope, connasse", "merde", "cul", "putain, merde, foutre"],
         "it" => ["stronzo, bastardo, figlio di puttana", "stronza, puttana", "merda", "culo", "cazzo, merda, vaffanculo"],
+        "en" => ["bastard, asshole, piece of shit", "bitch", "shit", "ass", "fuck, damn, shit"],
         "ar" => ["وغد، حقير، ابن الكلب", "عاهرة، حقيرة", "هراء، قذارة", "مؤخرة", "لعين، اللعنة، تبًا"],
         _ => ["Arschloch, Mistkerl, Wichser", "Schlampe, Miststück", "Scheiße", "Arsch", "verdammt, Scheiße, verfickt"],
     };

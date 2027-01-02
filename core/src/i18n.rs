@@ -22,7 +22,7 @@ pub struct Speech {
 }
 
 pub const SPEECHES: [Speech; 7] = [
-    Speech { code: "en", label: "English", subs: "es-419", json: include_str!("../idiomas/en.json") },
+    Speech { code: "en", label: "English", subs: "en", json: include_str!("../idiomas/en.json") },
     Speech { code: "es", label: "Español", subs: "es-419", json: "{}" },
     Speech { code: "pt", label: "Português", subs: "pt-BR", json: include_str!("../idiomas/pt.json") },
     Speech { code: "fr", label: "Français", subs: "fr", json: include_str!("../idiomas/fr.json") },

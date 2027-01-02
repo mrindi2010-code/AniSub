@@ -37,6 +37,9 @@ impl Term {
     /// Cómo se escribe en `lang`. `None` = que lo traduzca el modelo: forzar una palabra
     /// española en un subtítulo francés sería peor que no decir nada.
     pub fn in_lang(&self, lang: &Lang) -> Option<&str> {
+        if lang.is_english() {
+            return Some(self.en.trim()).filter(|s| !s.is_empty());
+        }
         let own = self.more.get(lang.code).or_else(|| self.more.get(lang.base())).map(String::as_str);
         let same = self.es.trim().eq_ignore_ascii_case(self.en.trim());
         own.or((lang.is_spanish() || same).then_some(self.es.as_str())).map(str::trim).filter(|s| !s.is_empty())
@@ -120,7 +123,12 @@ impl Glossary {
             .iter()
             .filter_map(|t| {
                 let to = t.in_lang(lang)?;
-                let from = t.japanese().filter(|_| source != Source::English).unwrap_or(&t.en);
+                let from = match t.japanese().filter(|_| source != Source::English) {
+                    Some(ja) => ja,
+                    // Al inglés, sin la palabra original, sería decir que "curse" es "curse".
+                    None if lang.is_english() => return None,
+                    None => &t.en,
+                };
                 Some(format!("- \"{from}\" -> \"{to}\"\n"))
             })
             .collect();

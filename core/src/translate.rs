@@ -158,17 +158,17 @@ impl Translator {
              2) Conserva EXACTAMENTE los centinelas con forma ⟦número⟧ (son tags/estilos): no los traduzcas, muévelos solo si el orden de la frase lo exige.\n\
              3) No agregues ni quites líneas. Devuelves el MISMO número de líneas que recibes, en el mismo orden. Cada línea se traduce por separado, aunque la frase siga en la siguiente.\n",
         );
-        // Un ejemplo vale más que la regla: se da en el idioma al que se traduce.
-        let (she, he) = match self.lang.base() {
-            "es" => ("Estoy cansada", "Estoy cansado"),
-            "pt" => ("Estou cansada", "Estou cansado"),
-            "fr" => ("Je suis fatiguée", "Je suis fatigué"),
-            "it" => ("Sono stanca", "Sono stanco"),
-            "ar" => ("أنا متعبة", "أنا متعب"),
-            _ => ("Ich bin Lehrerin", "Ich bin Lehrer"),
+        // El inglés no dice si quien habla es mujer u hombre, pero sí de quién habla.
+        let gender = if self.lang.marks_speaker() {
+            let (she, he) = self.tired();
+            format!(
+                "4) Respeta el género gramatical del {to} según el personaje que habla (usa el glosario). Algunas líneas empiezan con una etiqueta que dice quién habla: lo que esa persona cuenta de sí misma va en su género ([mujer] \"{she}\", [hombre] \"{he}\"). La etiqueta NO se traduce ni se copia."
+            )
+        } else {
+            "4) Usa \"he\" o \"she\" según el género de la persona de la que se habla (usa el glosario). Algunas líneas empiezan con una etiqueta que dice quién habla: NO se traduce ni se copia.".into()
         };
         s.push_str(&format!(
-            "4) Respeta el género gramatical del {to} según el personaje que habla (usa el glosario). Algunas líneas empiezan con una etiqueta que dice quién habla: lo que esa persona cuenta de sí misma va en su género ([mujer] \"{she}\", [hombre] \"{he}\"). La etiqueta NO se traduce ni se copia.\n\
+            "{gender}\n\
              5) Traduce TODAS las frases de cada línea: si trae dos oraciones, devuelve dos.\n\
              6) Los nombres propios y sus honoríficos (-chan, -kun, -san, -sama) se copian letra por letra{}. Los cargos de los créditos sí se traducen.\n",
             if self.source == Source::English { "" } else { ", con letras latinas" },
@@ -180,8 +180,13 @@ impl Translator {
         ));
         // Sin esta regla los modelos suavizan: de 30 frases con groserías de Kai, 25 salían limpias.
         let (shut, care) = crate::tone::examples(self.lang);
+        let like = if self.lang.is_english() {
+            format!("\"{shut}\", \"{care}\"")
+        } else {
+            format!("\"Shut the fuck up!\" es \"{shut}\"; \"I don't give a shit\" es \"{care}\"")
+        };
         s.push_str(&format!(
-            "9) Mantén el tono del original sin censurarlo: los insultos, las groserías y las amenazas llevan la misma fuerza (\"Shut the fuck up!\" es \"{shut}\"; \"I don't give a shit\" es \"{care}\"). No los suavices ni los quites. Donde el original no tiene groserías, tú tampoco.\n"
+            "9) Mantén el tono del original sin censurarlo: los insultos, las groserías y las amenazas llevan la misma fuerza ({like}). No los suavices ni los quites. Donde el original no tiene groserías, tú tampoco.\n"
         ));
         if self.lang.code == "es-419" {
             s.push_str("10) A varias personas se les habla de «ustedes» (son, están, saben, quieren), y a una, de «tú». Nada de formas de España.\n");
@@ -192,6 +197,19 @@ impl Translator {
             s.push_str(&gloss);
         }
         s
+    }
+
+    /// "Estoy cansada" y "Estoy cansado": un ejemplo vale más que la regla, y se da en el idioma al
+    /// que se traduce.
+    fn tired(&self) -> (&'static str, &'static str) {
+        match self.lang.base() {
+            "es" => ("Estoy cansada", "Estoy cansado"),
+            "pt" => ("Estou cansada", "Estou cansado"),
+            "fr" => ("Je suis fatiguée", "Je suis fatigué"),
+            "it" => ("Sono stanca", "Sono stanco"),
+            "ar" => ("أنا متعبة", "أنا متعب"),
+            _ => ("Ich bin Lehrerin", "Ich bin Lehrer"),
+        }
     }
 
     /// "[Rika Furude, mujer]" o "[mujer]", si se sabe.
@@ -265,6 +283,8 @@ impl Translator {
         }
         if let Some((name, voice)) = &who {
             let sex = match voice {
+                Some(Voice::Female) if !self.lang.marks_speaker() => "a woman",
+                Some(Voice::Male) if !self.lang.marks_speaker() => "a man",
                 Some(Voice::Female) => "a woman, so anything the speaker says about herself must be feminine",
                 Some(Voice::Male) => "a man, so anything the speaker says about himself must be masculine",
                 None => "speaking",

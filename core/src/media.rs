@@ -140,6 +140,9 @@ impl SubTrack {
     pub fn is_spanish(&self) -> bool {
         self.speaks(&["spa", "es", "esp", "spanish"], &["español", "espanol", "spanish", "castellano", "latino"])
     }
+    pub fn is_japanese(&self) -> bool {
+        self.speaks(&["jpn", "ja", "jp", "japanese"], &["日本", "japanese", "japonés", "japones"])
+    }
     pub fn is_english(&self) -> bool {
         let title = self.title.to_lowercase();
         title.contains("english")
@@ -251,6 +254,16 @@ pub fn choose_english(tracks: &[SubTrack], fallback_first: bool) -> Option<&SubT
         .filter(|t| t.is_english())
         .min_by_key(|t| (t.forced, t.is_signs_only(), t.index))
         .or_else(|| if fallback_first { text().next() } else { None })
+}
+
+/// La pista con el diálogo entero en inglés, si la hay: los carteles o las canciones no cuentan.
+pub fn full_english(tracks: &[SubTrack]) -> Option<&SubTrack> {
+    choose_english(tracks, false).filter(|t| !t.forced && !t.is_signs_only())
+}
+
+/// Elige la pista en japonés, que es de la que se parte para traducir al inglés.
+pub fn choose_japanese(tracks: &[SubTrack]) -> Option<&SubTrack> {
+    tracks.iter().filter(|t| !t.is_image() && t.is_japanese() && !t.is_english()).min_by_key(|t| (t.forced, t.is_signs_only(), t.index))
 }
 
 /// Extrae una pista a `out_stem` + extensión y devuelve la ruta. Las pistas .ass se
@@ -491,5 +504,10 @@ mod tests {
         // Etiqueta "eng" por defecto, pero el título dice español.
         assert!(!t(2, "subrip", "eng", "Español (Latino)", false).is_english());
         assert!(t(2, "subrip", "", "Sub English", false).is_english());
+        // Para traducir al inglés se parte del japonés; unos carteles en inglés no son tenerlo ya.
+        let v = [t(2, "ass", "eng", "Signs & Songs", false), t(3, "ass", "jpn", "", false), t(4, "subrip", "jpn", "Forced", true), t(5, "hdmv_pgs_subtitle", "jpn", "", false)];
+        assert_eq!(choose_japanese(&v).unwrap().index, 3);
+        assert!(full_english(&v).is_none() && choose_japanese(&v[3..]).is_none());
+        assert_eq!(full_english(&[t(7, "ass", "eng", "Full", false)]).unwrap().index, 7);
     }
 }
